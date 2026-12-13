@@ -23,6 +23,19 @@ code is meant to build on Linux and macOS too, but that has never been tried: se
 > ⚠️ **Status:** the screenshots were taken with the **simulated controller** (`--simulated --board rev05b`), not
 > with a real one. Updating the controller's firmware from the app hasn't been tried on a real board yet.
 
+## Download
+
+On **Windows 10 or 11 (64-bit)**: download `qpe.exe` from the
+[latest release](https://gitlab.com/kermitlab/quadstick-profile-editor/-/releases/permalink/latest) and run it. It is
+a single file, with nothing to install. All it needs is Microsoft's WebView2, which Windows 11 and an up-to-date
+Windows 10 already have.
+
+The `.exe` isn't signed, so the first time Windows SmartScreen will say it “protected your PC”: click *More info* and
+then *Run anyway*. Each release gives the file's SHA-256, to check that the download is the one published.
+
+There is no installer and no automatic update: to update, download the new `qpe.exe` and replace the old one. Your
+profiles are kept, because they are in your Documents folder, not next to the `.exe`.
+
 ## What it's for
 
 A profile is a CSV file: each row says which **output** of the controller (a button, a stick direction, a key, a mode
@@ -134,8 +147,8 @@ the switches and the joystick respond. It also sets the slot-switching gesture (
 controller's log* and *Diagnostics report* save to a file what's needed to ask for help; nothing is sent anywhere.
 
 ⚠️ **The firmware images are not in this repository.** In the original one the `.exe` carries the firmware of each
-board and offers it when it is newer than the controller's; an `.exe` built from here carries none, so “Controller” only
-offers “Install from a file…” (a `.uf2`).
+board and offers it when it is newer than the controller's; an `.exe` built from here, like the one in the releases,
+carries none, so “Controller” only offers “Install from a file…” (a `.uf2`).
 
 ## Trying it without a controller
 
