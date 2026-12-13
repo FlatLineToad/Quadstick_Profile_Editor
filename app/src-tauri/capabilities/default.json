@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions of the main window: the Tauri core (events included), setting the window title (the UI writes it in its language) and the open and save file dialogs. No fs, shell, http or opener.",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:window:allow-set-title", "dialog:allow-open", "dialog:allow-save"]
+}

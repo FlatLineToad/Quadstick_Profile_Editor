@@ -1,0 +1,31 @@
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"@ROOT@"
+		"label"		""
+		"apps"
+		{
+			"367520"		"1"
+			"587620"		"1"
+			"228980"		"1"
+		}
+	}
+	"1"
+	{
+		"path"		"@LIBRARY2@"
+		"label"		""
+		"apps"
+		{
+			"504230"		"1"
+		}
+	}
+	"2"
+	{
+		"path"		"Z:\\DoesNotExist"
+		"label"		""
+		"apps"
+		{
+		}
+	}
+}

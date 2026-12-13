@@ -1,0 +1,44 @@
+[package]
+name = "configurator"
+version = "0.1.0"
+description = "Desktop app to configure the controller: a thin Tauri layer over the app-core crate"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+# `tauri` and `tauri-build` with the feature list written out (even if empty): it is the form the Tauri
+# CLI leaves when building, and with any other it rewrites this file on every `npm run exe` (D1 of H-rust;
+# watched by `security::tauri_build_has_nothing_to_rewrite_in_the_manifest`).
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+app-core = { path = "../crates/core" }
+profiles = { path = "../crates/profiles" }
+games = { path = "../crates/games" }
+simulator = { path = "../crates/simulator" }
+tauri = { version = "2", features = [] }
+# Only the open and save file dialogs (permissions in capabilities/default.json).
+tauri-plugin-dialog = "2"
+# A single instance of the app: opening it again brings the already open window to the front and the
+# second one exits (two instances would overwrite each other's profile index). No commands for the UI and
+# no permissions; on Windows it is a named mutex and a message between windows, without network.
+tauri-plugin-single-instance = "2"
+# The user's Documents folder as the system gives it (localised, redirected to OneDrive...).
+dirs = "7"
+base64.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# To remove the browser accelerator keys (F5, Ctrl+R...) from WebView2: Tauri gives no such option when creating the window.
+webview2-com = "0.39"
+# For `Interface::cast` (from `ICoreWebView2Settings` to `ICoreWebView2Settings3`); the same version webview2-com already uses.
+windows-core = "0.62"
+
+[dev-dependencies]
+# `test`: Tauri's mock app (without a window) to test the events and the commands.
+tauri = { version = "2", features = ["test"] }
+serde_json.workspace = true
+tempfile = "3"
+# Synthetic firmware images for the update tests.
+protocol = { path = "../crates/protocol" }

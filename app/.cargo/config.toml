@@ -1,0 +1,6 @@
+# Cargo configuration for the app's workspace.
+
+[env]
+# The types that travel to the interface derive `ts_rs::TS` with `#[ts(export)]`: when the tests run,
+# ts-rs writes their `.ts` here (relative to `app/`, the folder that contains `.cargo/`).
+TS_RS_EXPORT_DIR = { value = "ui/src/api/generated", relative = true }

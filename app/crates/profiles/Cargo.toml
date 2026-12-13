@@ -1,0 +1,27 @@
+[package]
+name = "profiles"
+version = "0.1.0"
+description = "Controller profiles: the profiles folder, import and export, and the editing model"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+protocol = { path = "../protocol" }
+games = { path = "../games" }
+qcm-config = { path = "../../vendor/qcm-config" }
+serde.workspace = true
+serde_json.workspace = true
+encoding_rs = "0.8"
+deunicode = "1"
+ts-rs = { workspace = true, optional = true }
+
+[features]
+# Derives `ts_rs::TS` on the types that reach the interface (the editor view, the import report,
+# `Problem` and `Format`). `app-core` turns it on.
+ts = ["dep:ts-rs"]
+
+[dev-dependencies]
+tempfile = "3"
+base64.workspace = true

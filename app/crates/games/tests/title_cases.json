@@ -1,0 +1,20 @@
+[
+  { "title": "Hades", "name": "Hades", "match": "whole" },
+  { "title": "Hades", "name": "Hades II", "match": null },
+  { "title": "Hades", "name": "Hades' Star", "match": null },
+  { "title": "hades ii", "name": "Hades II", "match": "whole" },
+  { "title": "the witcher 3", "name": "The Witcher 3: Wild Hunt — Remastered", "match": "before_subtitle" },
+  { "title": "The Witcher 3 Wild Hunt Remastered", "name": "The Witcher 3: Wild Hunt — Remastered", "match": "whole" },
+  { "title": "Baldur’s Gate 3", "name": "Baldur's Gate 3", "match": "whole" },
+  { "title": "Elden Ring", "name": "ELDEN RING™", "match": "whole" },
+  { "title": "Sekiro", "name": "Sekiro™: Shadows Die Twice - GOTY Edition", "match": "before_subtitle" },
+  { "title": "Minecraft", "name": "Minecraft Dungeons", "match": null },
+  { "title": "Half Life 2", "name": "Half-Life 2", "match": "whole" },
+  { "title": "Half", "name": "Half-Life 2", "match": null },
+  { "title": "DOOM", "name": "DOOM - Eternal", "match": "before_subtitle" },
+  { "title": "Ōkami", "name": "Okami", "match": null },
+  { "title": "Ōkami HD", "name": "ŌKAMI HD", "match": "whole" },
+  { "title": "   ", "name": "Hades", "match": null },
+  { "title": "™ - ®", "name": "™", "match": null },
+  { "title": "Star Wars Jedi", "name": "STAR WARS Jedi: Fallen Order™", "match": "before_subtitle" }
+]

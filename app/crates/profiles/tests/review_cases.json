@@ -1,0 +1,372 @@
+{
+  "about": [
+    "Review cases shared by the core and the mock-up: `crates/profiles/tests/review.rs` (`shared_review_cases`) writes each case",
+    "as a CSV and runs the real review on it; `ui/src/api/demo-review-cases.test.ts` builds the same profile as the mock-up does and",
+    "runs its `reviewOf`. Both must give `findings`, in order. If they disagree, the core is right.",
+    "Each mode is `channel` and `rows`; each row is `output`, `function` (the whole cell, with its parameters) and `inputs` (one,",
+    "or several for a sequence). Every part of the board is mounted.",
+    "Compared: code, severity, mode, input and the code's own fields (state, reason, output, outputs). Not compared: the file row.",
+    "Out of scope (the mock-up does not model them): the validator's problems (every case must be free of them: no unknown",
+    "names, empty cells or settings out of range), modes past the 16th or misread, rows too long or past the row limit, mode",
+    "setting rows and the file's sheet structure. Of the reasons the controller runs its factory profile instead, the mock-up",
+    "models only mode 1 not being for USB."
+  ],
+  "cases": [
+    {
+      "name": "clean profile",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "B", "function": "normal", "inputs": ["mp_center_sip"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "X", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "two modes with no change gesture",
+      "modes": [
+        { "channel": "usb", "rows": [{ "output": "A", "function": "normal", "inputs": ["mp_center_puff"] }] },
+        { "channel": "usb", "rows": [{ "output": "B", "function": "normal", "inputs": ["mp_center_puff"] }] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 1, "input": null, "code": "mode_no_exit" },
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_unreachable" }
+      ]
+    },
+    {
+      "name": "a dead end with a mode behind it",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [{ "output": "A", "function": "normal", "inputs": ["mp_center_puff"] }] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_no_exit" },
+        { "severity": "serious", "mode": 3, "input": null, "code": "mode_unreachable" }
+      ]
+    },
+    {
+      "name": "decrement alone goes round the cycle backwards",
+      "modes": [
+        { "channel": "usb", "rows": [{ "output": "decrement_mode", "function": "normal", "inputs": ["right_puff"] }] },
+        { "channel": "usb", "rows": [{ "output": "decrement_mode", "function": "normal", "inputs": ["right_puff"] }] },
+        { "channel": "usb", "rows": [{ "output": "decrement_mode", "function": "normal", "inputs": ["right_puff"] }] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a Bluetooth mode in the cycle",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "bluetooth", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_not_running", "state": { "code": "not_usb", "channel": "bluetooth" } },
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_no_exit" },
+        { "severity": "serious", "mode": 3, "input": null, "code": "mode_unreachable" }
+      ]
+    },
+    {
+      "name": "a different change gesture",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["mp_center_sip"] }
+        ] }
+      ],
+      "findings": [{ "severity": "warning", "mode": 2, "input": null, "code": "mode_change_differs" }]
+    },
+    {
+      "name": "fewer change gestures than mode 1",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] },
+          { "output": "decrement_mode", "function": "normal", "inputs": ["right_sip"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "change gestures that only overlap",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] },
+          { "output": "decrement_mode", "function": "normal", "inputs": ["right_sip"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] },
+          { "output": "decrement_mode", "function": "normal", "inputs": ["mp_center_sip"] }
+        ] }
+      ],
+      "findings": [{ "severity": "warning", "mode": 2, "input": null, "code": "mode_change_differs" }]
+    },
+    {
+      "name": "an unreachable mode is not compared",
+      "modes": [
+        { "channel": "usb", "rows": [{ "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }] },
+        { "channel": "usb", "rows": [{ "output": "A", "function": "normal", "inputs": ["mp_center_puff"] }] },
+        { "channel": "usb", "rows": [{ "output": "increment_mode", "function": "normal", "inputs": ["mp_center_sip"] }] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_no_exit" },
+        { "severity": "serious", "mode": 3, "input": null, "code": "mode_unreachable" }
+      ]
+    },
+    {
+      "name": "mode 1 for Bluetooth: the controller runs its factory profile",
+      "modes": [
+        { "channel": "bluetooth", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [{ "output": "A", "function": "normal", "inputs": ["mp_center_puff"] }] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 1, "input": null, "code": "mode_not_running", "state": { "code": "not_usb", "channel": "bluetooth" } }
+      ]
+    },
+    {
+      "name": "a force_off that does nothing",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "B", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "warning", "mode": 1, "input": "mp_left_sip", "code": "force_off_nothing_latched", "output": "A" }
+      ]
+    },
+    {
+      "name": "a force_off after an earlier row on its output",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a force_off before the only row of its output",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "warning", "mode": 1, "input": "mp_left_sip", "code": "force_off_nothing_latched", "output": "A" }
+      ]
+    },
+    {
+      "name": "a force_off with a toggle only in another mode",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "toggle", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "warning", "mode": 2, "input": "mp_left_sip", "code": "force_off_nothing_latched", "output": "A" }
+      ]
+    },
+    {
+      "name": "a force_off in a mode with its own toggle",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "toggle", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "toggle", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a force_off with a delayed latch",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "delayed_latch", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a force_off with delay_on whose second parameter is 1",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "delay_on 1000 1", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a force_off with delay_on whose second parameter is 2",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "delay_on 1000 2", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "warning", "mode": 1, "input": "mp_left_sip", "code": "force_off_nothing_latched", "output": "A" }
+      ]
+    },
+    {
+      "name": "a force_off with tap whose second parameter is 1",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "tap 500 1", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a force_off with tap whose second parameter is 100",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "A", "function": "tap 500 100", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "warning", "mode": 1, "input": "mp_left_sip", "code": "force_off_nothing_latched", "output": "A" }
+      ]
+    },
+    {
+      "name": "a toggle in a Bluetooth mode does not count",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "force_off", "inputs": ["mp_left_sip"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "bluetooth", "rows": [
+          { "output": "A", "function": "toggle", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "normal", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_not_running", "state": { "code": "not_usb", "channel": "bluetooth" } },
+        { "severity": "serious", "mode": 2, "input": null, "code": "mode_no_exit" },
+        { "severity": "warning", "mode": 1, "input": "mp_left_sip", "code": "force_off_nothing_latched", "output": "A" }
+      ]
+    },
+    {
+      "name": "a mode change with force_off",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "force_off", "inputs": ["right_puff"] }
+        ] },
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "increment_mode", "function": "force_off", "inputs": ["right_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a toggle, its force_off and a press on the same gesture",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "right_trigger", "function": "toggle", "inputs": ["mp_right_puff"] },
+          { "output": "right_trigger", "function": "force_off", "inputs": ["mp_right_sip"] },
+          { "output": "left_trigger", "function": "normal", "inputs": ["mp_right_sip"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a gesture on two rows",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "B", "function": "normal", "inputs": ["mp_center_sip"] },
+          { "output": "kb_left_shift", "function": "normal", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "note", "mode": 1, "input": "mp_center_puff", "code": "gesture_twice", "outputs": ["A", "kb_left_shift"] }
+      ]
+    },
+    {
+      "name": "a combination of tubes is a gesture of its own",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "kb_left_shift", "function": "normal", "inputs": ["mp_left_center_puff"] }
+        ] }
+      ],
+      "findings": []
+    },
+    {
+      "name": "a row whose function the controller does not run",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_sip"] },
+          { "output": "X", "function": "increment_value", "inputs": ["mp_center_puff"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 1, "input": "mp_center_puff", "code": "row_not_runnable", "reason": { "code": "unsupported_function" } }
+      ]
+    },
+    {
+      "name": "a sequence the controller does not run",
+      "modes": [
+        { "channel": "usb", "rows": [
+          { "output": "A", "function": "normal", "inputs": ["mp_center_puff"] },
+          { "output": "dpad_E", "function": "normal", "inputs": ["mp_center_sip", "mp_center_sip"] }
+        ] }
+      ],
+      "findings": [
+        { "severity": "serious", "mode": 1, "input": null, "code": "row_not_runnable", "reason": { "code": "unsupported_sequence" } }
+      ]
+    }
+  ]
+}

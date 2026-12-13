@@ -1,0 +1,26 @@
+[package]
+name = "app-core"
+version = "0.1.0"
+description = "Logic of the configuration app, without Tauri: controller, profiles and games in one state machine"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+protocol = { path = "../protocol", features = ["ts"] }
+profiles = { path = "../profiles", features = ["ts"] }
+link = { path = "../link" }
+games = { path = "../games" }
+simulator = { path = "../simulator" }
+serde.workspace = true
+# `settings.json` (the profiles folder the user chose).
+serde_json.workspace = true
+ts-rs.workspace = true
+# The local time of each log entry (MIT/Apache-2.0). Without the default features: only
+# the clock.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+tempfile = "3"
+base64.workspace = true

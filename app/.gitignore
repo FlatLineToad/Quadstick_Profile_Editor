@@ -1,0 +1,5 @@
+target/
+ui/node_modules/
+ui/dist/
+# Permission schemas and other files that tauri-build generates when compiling src-tauri.
+src-tauri/gen/

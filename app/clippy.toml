@@ -1,0 +1,10 @@
+# Workspace Clippy (it also covers vendor/qcm-config, which is a member).
+
+# `zip` 8.6.0 has four security advisories that only affect `extract` (RUSTSEC-2026-0367 to 0369 and 0429,
+# exhaustive review A-1). `deny.toml` ignores them because nobody calls it; this keeps that
+# true. It can be removed when `zip` goes up to 9.x.
+disallowed-methods = [
+    { path = "zip::read::ZipArchive::extract", reason = "RUSTSEC-2026-0367/0368/0369/0429: do not extract to disk (deny.toml)" },
+    { path = "zip::read::ZipArchive::extract_unwrapped_root_dir", reason = "RUSTSEC-2026-0367/0368/0369/0429: do not extract to disk (deny.toml)" },
+    { path = "zip::read::stream::ZipStreamReader::extract", reason = "RUSTSEC-2026-0367/0368/0369/0429: do not extract to disk (deny.toml)" },
+]

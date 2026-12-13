@@ -1,0 +1,18 @@
+{"tx":{"id":1,"cmd":"stage_begin","name":"juego.csv","size":208,"crc":"4199ae0b"}}
+{"rx":{"id":1,"ok":true}}
+{"tx":{"id":2,"cmd":"stage_data","name":"juego.csv","off":0,"data":"UXVhZFN0aWNrIENvbmZpZ3VyYXRpb24sVmVyc2lvbiAxLjUsLGp1ZWdvLmNzdgpQcm9maWxlIE5hbWUsLExlZnQgSm95c3RpY2ssLCwsLCwsLENvbW1lbnRzCmp1ZWdvLmNzdiwsLCwsLCwsLCwKWGJveCBPdXRwdXRzLEZ1bmN0aW9uLHVzYiwsLCwsLCwsCkEsbm9ybWFsLG1wX2NlbnRlcl9wdWZmLCwsLCwsLCwKQixub3JtYWwsbXBfY2VudGVyX3NpcCwsLCwsLCwsCg=="}}
+{"rx":{"id":2,"ok":true}}
+{"tx":{"id":3,"cmd":"stage_end","name":"juego.csv"}}
+{"rx":{"id":3,"ok":true}}
+{"tx":{"id":4,"cmd":"ls"}}
+{"rx":{"id":4,"ok":true,"files":[]}}
+{"tx":{"id":5,"cmd":"read","name":"juego.csv","off":0,"len":512}}
+{"rx":{"id":5,"ok":false,"err":"nofile","msg":"juego.csv exists only provisionally: it is not saved"}}
+{"tx":{"id":6,"cmd":"status"}}
+{"rx":{"id":6,"ok":true,"staged":["juego.csv"],"removed":[],"profile":"juego.csv","mode":1}}
+{"tx":{"id":7,"cmd":"revert"}}
+{"rx":{"id":7,"ok":true}}
+{"tx":{"id":8,"cmd":"status"}}
+{"rx":{"id":8,"ok":true,"staged":[],"removed":[],"profile":null,"mode":1}}
+{"tx":{"id":9,"cmd":"ls"}}
+{"rx":{"id":9,"ok":true,"files":[]}}

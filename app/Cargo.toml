@@ -1,0 +1,60 @@
+# Rust workspace of the controller's configuration app.
+# Members are added task by task.
+[workspace]
+resolver = "2"
+members = [
+    "crates/protocol",
+    "crates/games",
+    "crates/simulator",
+    "crates/link",
+    "crates/profiles",
+    "crates/core",
+    "src-tauri",
+    "vendor/qcm-config",
+]
+# What a plain `cargo build`, `cargo test` or `cargo clippy` compiles: everything except the Tauri
+# layer, which needs the built interface (`ui/dist`) and compiles ~400 more crates. For that one,
+# `-p configurator` or `--workspace`.
+default-members = [
+    "crates/protocol",
+    "crates/games",
+    "crates/simulator",
+    "crates/link",
+    "crates/profiles",
+    "crates/core",
+    "vendor/qcm-config",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.98"
+# The app is free software under the GPL, version 3 or any later one, like the firmware it
+# carries (decided on 2026-12-11; `LICENSE`). `vendor/qcm-config` keeps its own MIT.
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+base64 = "0.22"
+crc32fast = "1"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Serial port (MPL-2.0, allowed in deny.toml). Enumerated and opened from `link`.
+serialport = "4"
+# USB device list (MIT OR Apache-2.0), only to recognise an original QuadStick, which has no serial
+# port. `link` lists the devices and reads their VID:PID; it never opens one.
+nusb = "0.2"
+# TypeScript types for the interface (MIT). Only with each crate's `ts` feature.
+# `no-serde-warnings`: ts-rs warns on every build about the serde attributes it does not understand, and
+# `Telemetry.raw` carries a `deserialize_with` (lenient read) that does not change the TS type.
+ts-rs = { version = "12", features = ["no-serde-warnings"] }
+
+# The `.exe` that ships: smaller in exchange for a slower build (LTO over the whole graph).
+# Nothing the app does is CPU-bound, so it is optimised for size.
+# Do NOT set `panic = "abort"`: the poll catches a connector's panic with `catch_unwind`
+# (`core/src/controller.rs`, test `a_connector_that_panics_does_not_stop_the_poll`).
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = true

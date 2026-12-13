@@ -1,0 +1,25 @@
+[package]
+name = "link"
+version = "0.1.0"
+description = "Connection layer of the app: the controller's serial port, detection and the protocol v1 session"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+protocol = { path = "../protocol" }
+simulator = { path = "../simulator" }
+log.workspace = true
+nusb.workspace = true
+serde_json.workspace = true
+serialport.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# Which drive letters are removable (to look for the controller's BOOTSEL drive without touching network drives or
+# empty card readers). The same version Tauri and serialport already bring in.
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug"] }
+
+[dev-dependencies]
+base64.workspace = true
+tempfile = "3"

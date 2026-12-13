@@ -1,0 +1,10 @@
+{"tx":{"id":1,"cmd":"hello"}}
+{"rx":{"id":1,"ok":true,"proto":1,"mode":"rescue","board":"rev04b","loader":"0.1.0","fw":null,"reason":"b_invalid","max_line":1024,"max_chunk":512}}
+{"tx":{"id":2,"cmd":"status"}}
+{"rx":{"id":2,"ok":false,"err":"cmd","msg":"unknown command"}}
+{"tx":{"id":3,"cmd":"clock","time":1795824000}}
+{"rx":{"id":3,"ok":false,"err":"cmd","msg":"unknown command"}}
+{"tx":{"id":4,"cmd":"log","from":4294967295,"n":10}}
+{"rx":{"id":4,"ok":true,"entries":[],"next":null}}
+{"tx":{"id":5,"cmd":"reboot"}}
+{"rx":{"id":5,"ok":true}}

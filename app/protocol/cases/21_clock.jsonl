@@ -1,0 +1,10 @@
+{"tx":{"id":1,"cmd":"clock","time":1795824000}}
+{"rx":{"id":1,"ok":true}}
+{"tx":{"id":2,"cmd":"clock"}}
+{"rx":{"id":2,"ok":false,"err":"args","msg":"`time` must be an integer from 0 to 4294967295 (unix seconds)"}}
+{"tx":{"id":3,"cmd":"clock","time":"1795824000"}}
+{"rx":{"id":3,"ok":false,"err":"args","msg":"`time` must be an integer from 0 to 4294967295 (unix seconds)"}}
+{"tx":{"id":4,"cmd":"clock","time":4294967296}}
+{"rx":{"id":4,"ok":false,"err":"args","msg":"`time` must be an integer from 0 to 4294967295 (unix seconds)"}}
+{"tx":{"id":5,"cmd":"clock","time":-1}}
+{"rx":{"id":5,"ok":false,"err":"args","msg":"`time` must be an integer from 0 to 4294967295 (unix seconds)"}}

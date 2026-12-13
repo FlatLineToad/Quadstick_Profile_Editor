@@ -1,0 +1,25 @@
+[package]
+name = "games"
+version = "0.1.0"
+description = "Detector of the installed Steam games, to choose which one to create a controller profile for"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+steamlocate = "2"
+# The same VDF parser steamlocate uses (already resolved in Cargo.lock). It is used directly to check the size and
+# the levels of each file BEFORE parsing it, and to parse that same string (B-1).
+keyvalues-parser = "0.2.4"
+# The answer of the Steam store's search (`store.rs`).
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# WinHTTP, the HTTP client of Windows, for the one network request of the app: a new profile's cover from the Steam store
+# (`winhttp.rs`). TLS and the proxy are the system's: no HTTP or TLS crate. The same version `link` already uses.
+windows-sys = { version = "0.61", features = ["Win32_Networking_WinHttp"] }
+
+[dev-dependencies]
+tempfile = "3"

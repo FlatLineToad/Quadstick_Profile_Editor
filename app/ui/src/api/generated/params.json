@@ -1,0 +1,920 @@
+[
+  {
+    "key": "ps1.fs",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": null,
+    "code": "max_pressure",
+    "description": "Pressure taken as 100 %",
+    "unit": "kPa",
+    "min": 0.1,
+    "max": 2.0,
+    "step": 0.1,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.hyst",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": null,
+    "code": "gesture_margin",
+    "description": "Keeps the gesture from flickering on release",
+    "unit": "%",
+    "min": 0.0,
+    "max": 10.0,
+    "step": 0.5,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.puff.release",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "puff",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.puff.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "puff",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.puff.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "puff",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.puff.max",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "puff",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.puff.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "puff",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps1.sip.release",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "sip",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.sip.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "sip",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.sip.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "sip",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.sip.max",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "sip",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps1.sip.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 1
+    },
+    "direction": "sip",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps2.fs",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": null,
+    "code": "max_pressure",
+    "description": "Pressure taken as 100 %",
+    "unit": "kPa",
+    "min": 0.1,
+    "max": 2.0,
+    "step": 0.1,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.hyst",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": null,
+    "code": "gesture_margin",
+    "description": "Keeps the gesture from flickering on release",
+    "unit": "%",
+    "min": 0.0,
+    "max": 10.0,
+    "step": 0.5,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.puff.release",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "puff",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.puff.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "puff",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.puff.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "puff",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.puff.max",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "puff",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.puff.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "puff",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps2.sip.release",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "sip",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.sip.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "sip",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.sip.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "sip",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.sip.max",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "sip",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps2.sip.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 2
+    },
+    "direction": "sip",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps3.fs",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": null,
+    "code": "max_pressure",
+    "description": "Pressure taken as 100 %",
+    "unit": "kPa",
+    "min": 0.1,
+    "max": 2.0,
+    "step": 0.1,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.hyst",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": null,
+    "code": "gesture_margin",
+    "description": "Keeps the gesture from flickering on release",
+    "unit": "%",
+    "min": 0.0,
+    "max": 10.0,
+    "step": 0.5,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.puff.release",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "puff",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.puff.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "puff",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.puff.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "puff",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.puff.max",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "puff",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.puff.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "puff",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps3.sip.release",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "sip",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.sip.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "sip",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.sip.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "sip",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.sip.max",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "sip",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps3.sip.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 3
+    },
+    "direction": "sip",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps4.fs",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": null,
+    "code": "max_pressure",
+    "description": "Pressure taken as 100 %",
+    "unit": "kPa",
+    "min": 0.1,
+    "max": 2.0,
+    "step": 0.1,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.hyst",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": null,
+    "code": "gesture_margin",
+    "description": "Keeps the gesture from flickering on release",
+    "unit": "%",
+    "min": 0.0,
+    "max": 10.0,
+    "step": 0.5,
+    "default_value": 2.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.puff.release",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "puff",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.puff.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "puff",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.puff.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "puff",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.puff.max",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "puff",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.puff.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "puff",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "ps4.sip.release",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "sip",
+    "code": "release_threshold",
+    "description": "Below this the inputs are released",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 4.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.sip.soft",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "sip",
+    "code": "soft_threshold",
+    "description": "From here the soft input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 8.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.sip.hard",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "sip",
+    "code": "hard_threshold",
+    "description": "From here the hard input turns on",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 40.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.sip.max",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "sip",
+    "code": "maximum",
+    "description": "At this point the proportional output is at its maximum",
+    "unit": "%",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "default_value": 70.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "ps4.sip.delay",
+    "group": {
+      "kind": "sensor",
+      "n": 4
+    },
+    "direction": "sip",
+    "code": "soft_delay",
+    "description": "Wait before the soft input turns on",
+    "unit": "ms",
+    "min": 0.0,
+    "max": 10000.0,
+    "step": 50.0,
+    "default_value": 1300.0,
+    "kind": "integer"
+  },
+  {
+    "key": "joy.half",
+    "group": {
+      "kind": "joystick"
+    },
+    "direction": null,
+    "code": "useful_travel",
+    "description": "How much of the joystick travel is used from the center to the end",
+    "unit": "",
+    "min": 0.05,
+    "max": 0.5,
+    "step": 0.01,
+    "default_value": 0.25,
+    "kind": "decimal"
+  },
+  {
+    "key": "joy.dz",
+    "group": {
+      "kind": "joystick"
+    },
+    "direction": null,
+    "code": "dead_zone",
+    "description": "Central part of the travel that does not move the axis",
+    "unit": "",
+    "min": 0.0,
+    "max": 0.9,
+    "step": 0.01,
+    "default_value": 0.32,
+    "kind": "decimal"
+  },
+  {
+    "key": "joy.expo",
+    "group": {
+      "kind": "joystick"
+    },
+    "direction": null,
+    "code": "curve",
+    "description": "Shape of the curve (1 = straight)",
+    "unit": "",
+    "min": 0.3,
+    "max": 4.0,
+    "step": 0.1,
+    "default_value": 1.0,
+    "kind": "decimal"
+  },
+  {
+    "key": "joy.invx",
+    "group": {
+      "kind": "joystick"
+    },
+    "direction": null,
+    "code": "invert_x",
+    "description": "Inverts the X axis (left ↔ right)",
+    "unit": "",
+    "min": 0.0,
+    "max": 1.0,
+    "step": 1.0,
+    "default_value": 0.0,
+    "kind": "boolean"
+  },
+  {
+    "key": "joy.invy",
+    "group": {
+      "kind": "joystick"
+    },
+    "direction": null,
+    "code": "invert_y",
+    "description": "Inverts the Y axis (up ↔ down)",
+    "unit": "",
+    "min": 0.0,
+    "max": 1.0,
+    "step": 1.0,
+    "default_value": 0.0,
+    "kind": "boolean"
+  },
+  {
+    "key": "az.n",
+    "group": {
+      "kind": "auto_zero"
+    },
+    "direction": null,
+    "code": "startup_samples",
+    "description": "Samples used to work out the zero at startup",
+    "unit": "samples",
+    "min": 1.0,
+    "max": 65535.0,
+    "step": 1.0,
+    "default_value": 500.0,
+    "kind": "integer"
+  },
+  {
+    "key": "az.maxdev",
+    "group": {
+      "kind": "auto_zero"
+    },
+    "direction": null,
+    "code": "max_zero_distance",
+    "description": "A new zero farther than this from the saved one is rejected",
+    "unit": "counts",
+    "min": 1.0,
+    "max": 4095.0,
+    "step": 1.0,
+    "default_value": 120.0,
+    "kind": "integer"
+  },
+  {
+    "key": "az.band",
+    "group": {
+      "kind": "auto_zero"
+    },
+    "direction": null,
+    "code": "flat_band",
+    "description": "How much the reading can move and still count as flat",
+    "unit": "counts",
+    "min": 1.0,
+    "max": 4095.0,
+    "step": 1.0,
+    "default_value": 6.0,
+    "kind": "integer"
+  },
+  {
+    "key": "az.ms",
+    "group": {
+      "kind": "auto_zero"
+    },
+    "direction": null,
+    "code": "flat_time",
+    "description": "Time the reading stays flat before the zero is worked out again",
+    "unit": "ms",
+    "min": 100.0,
+    "max": 65535.0,
+    "step": 50.0,
+    "default_value": 3000.0,
+    "kind": "integer"
+  },
+  {
+    "key": "az.step",
+    "group": {
+      "kind": "auto_zero"
+    },
+    "direction": null,
+    "code": "max_rezero_step",
+    "description": "The most the zero can change in one re-zero",
+    "unit": "counts",
+    "min": 0.0,
+    "max": 4095.0,
+    "step": 1.0,
+    "default_value": 30.0,
+    "kind": "integer"
+  }
+]

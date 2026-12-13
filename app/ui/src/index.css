@@ -1,0 +1,457 @@
+@import 'tailwindcss';
+
+/*
+ * Configurator: a calm-instrument look. Warm paper and graphite, a single accent (teal
+ * green) for what can be pressed, amber for «unsaved changes», and sip/puff in blue and
+ * orange (always accompanied by text or by their side of the bar: colour never goes alone).
+ *
+ * System fonts (Segoe UI Variable on Windows): nothing is downloaded from the network.
+ * Light and dark according to `prefers-color-scheme`. AA contrasts checked (README.md).
+ */
+
+:root {
+  color-scheme: light;
+  --background: #f7f7f4;
+  --foreground: #1b1c1e;
+  --card: #ffffff;
+  --card-foreground: #1b1c1e;
+  --popover: #ffffff;
+  --popover-foreground: #1b1c1e;
+  --primary: #0d6b62;
+  --primary-hover: #0a5a52;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e7e1;
+  --secondary-foreground: #1b1c1e;
+  --muted: #eceae4;
+  --muted-foreground: #53575e;
+  --accent: #e6e3dc;
+  --accent-foreground: #1b1c1e;
+  --destructive: #b42318;
+  --border: #d9d8d1;
+  --input: #8c877c;
+  --ring: #0d6b62;
+  --sidebar: #eeeeea;
+  --selection: #d7ebe7;
+  --pending-surface: #fcf1d4;
+  --pending-border: #b7790a;
+  --pending-text: #573a00;
+  --success-surface: #e2f2ea;
+  --success-text: #14532d;
+  --error-surface: #fbe9e7;
+  --error-text: #8a1c12;
+  --info-surface: #e7edf6;
+  --info-text: #1d3a5e;
+  --sip: #3456c4;
+  --puff: #b0500e;
+  --track: #e3e0d8;
+  --brand: #1b1c1e;
+  /* «being sent» and the pressure bar zones (as on the bench page). `--active` is also text (the level of a pressure bar,
+     «soplo fuerte», 12 px semibold): #167f49 gives 4.7:1 on the background and 5.0:1 on a card; #17834c gave 4.46 on the
+     background, under the 4.5 of AA. */
+  --active: #167f49;
+  --active-text: #ffffff;
+  --zone-soft: #e0a020;
+  --zone-hard: #2fb36b;
+  --zone-maximum: #d32f2f;
+  /* The controller map: one colour per sensor (PS1 blue, PS2 orange, PS3 purple, PS4 ochre), its tint for the soft
+     gesture and the text that goes over the solid colour (hard gesture). They never go alone: the sensor and the strength are written out. */
+  --s1: #3456c4;
+  --s1-f: #dfe6f8;
+  --s2: #b0500e;
+  --s2-f: #fbf0e8;
+  --s3: #8a3d9e;
+  --s3-f: #f0e2f5;
+  --s4: #0b7285;
+  --s4-f: #d9eef2;
+  --on-s: #ffffff;
+  /* The green a photo button lights up with: the same in light and dark because the photo does not change. */
+  --light: #17834c;
+  /* The dark plate behind the controller photo (the same in light and dark): a gradient that makes the white casing
+     stand out and gives a known background to the lines and dots drawn on top. */
+  --plate-center: #77777a;
+  --plate-mid: #2a2a2d;
+  --plate-edge: #060607;
+  /* The platform corner over a cover in Games (`components/CoverCorners.tsx`): one colour per platform, and the light
+     line along its diagonal so it does not fuse with a cover of its own colour. The same in light and dark: they are
+     painted over the cover, not over the app's background. The platform is also written under the card's name. */
+  --platform-pc: #7c3aed;
+  --platform-ps5: #0070d1;
+  --platform-switch: #e60012;
+  --platform-xbox: #107c10;
+  --on-platform: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #141517;
+    --foreground: #ebe9e4;
+    --card: #1c1e21;
+    --card-foreground: #ebe9e4;
+    --popover: #1f2124;
+    --popover-foreground: #ebe9e4;
+    --primary: #4fc3b4;
+    --primary-hover: #6dd3c6;
+    --primary-foreground: #06211d;
+    --secondary: #282b2f;
+    --secondary-foreground: #ebe9e4;
+    --muted: #232529;
+    --muted-foreground: #a9adb4;
+    --accent: #2b2e33;
+    --accent-foreground: #ebe9e4;
+    --destructive: #f2685c;
+    --border: #33363b;
+    --input: #6f747c;
+    --ring: #63d6c7;
+    --sidebar: #18191c;
+    --selection: #193833;
+    --pending-surface: #392b0b;
+    --pending-border: #dba23c;
+    --pending-text: #f6d690;
+    --success-surface: #112a20;
+    --success-text: #92ddb8;
+    --error-surface: #3b1613;
+    --error-text: #ffb4a9;
+    --info-surface: #152337;
+    --info-text: #aecbf1;
+    --sip: #91a8ff;
+    --puff: #f2a25d;
+    --track: #2c2f33;
+    --brand: #ebe9e4;
+    --active: #4fd1a0;
+    --active-text: #06211d;
+    --zone-soft: #d9a03a;
+    --zone-hard: #3cbf7a;
+    --zone-maximum: #ff7b72;
+    --s1: #91a8ff;
+    --s1-f: #1c2540;
+    --s2: #f2a25d;
+    --s2-f: #3a2614;
+    --s3: #d49af0;
+    --s3-f: #35203d;
+    --s4: #5fd0e6;
+    --s4-f: #10303a;
+    --on-s: #141517;
+    --light: #17834c;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue',
+    sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system,
+    sans-serif;
+  --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-selection: var(--selection);
+  --color-pending-surface: var(--pending-surface);
+  --color-pending-border: var(--pending-border);
+  --color-pending-text: var(--pending-text);
+  --color-success-surface: var(--success-surface);
+  --color-success-text: var(--success-text);
+  --color-error-surface: var(--error-surface);
+  --color-error-text: var(--error-text);
+  --color-info-surface: var(--info-surface);
+  --color-info-text: var(--info-text);
+  --color-sip: var(--sip);
+  --color-puff: var(--puff);
+  --color-track: var(--track);
+  --color-brand: var(--brand);
+  --color-active: var(--active);
+  --color-active-text: var(--active-text);
+  --color-zone-soft: var(--zone-soft);
+  --color-zone-hard: var(--zone-hard);
+  --color-zone-maximum: var(--zone-maximum);
+  --color-s1: var(--s1);
+  --color-s1-f: var(--s1-f);
+  --color-s2: var(--s2);
+  --color-s2-f: var(--s2-f);
+  --color-s3: var(--s3);
+  --color-s3-f: var(--s3-f);
+  --color-s4: var(--s4);
+  --color-s4-f: var(--s4-f);
+  --color-on-s: var(--on-s);
+  --color-light: var(--light);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+/*
+ * The grey help under a control or a title: the size and colour of `text-xs text-muted-foreground`, with the leading a 12 px
+ * text needs to keep the line (1.5, where `text-xs` gives 1.33 and `leading-tight` 1.25) and a measure of at most ~75
+ * characters, so a help that runs across a wide card is not read as one long line. `pretty` avoids a word left alone.
+ */
+@utility help {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-muted-foreground);
+  max-width: 75ch;
+  text-wrap: pretty;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    /* The arrows (↑ ↓) come out as text, in the text colour, and not as a colour emoji. */
+    font-variant-emoji: text;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  /* No word left alone on the last line of a paragraph («… mejor exportar un / .xlsx.»). */
+  p {
+    text-wrap: pretty;
+  }
+
+  /* The focus is always visible, and is the same on all controls. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary,
+  [role='tab'],
+  input[type='range'] {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--selection);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* The striped band of «unsaved changes»: it shows even if colours cannot be told apart. */
+  .pending-stripe {
+    background-image: repeating-linear-gradient(135deg, var(--pending-border) 0 5px, transparent 5px 10px);
+  }
+
+  /* Native slider (accessible; a click on the track jumps to that point). */
+  .slider {
+    appearance: none;
+    width: 100%;
+    height: 24px;
+    background: transparent;
+    accent-color: var(--primary);
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--primary) 0 var(--fill, 0%), var(--track) var(--fill, 0%) 100%);
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 2px solid var(--primary);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  }
+  .slider::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--track);
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+  .slider::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+  .slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 2px solid var(--primary);
+  }
+  .slider:focus-visible {
+    outline-offset: 4px;
+  }
+
+  /* The buttons of the controller drawing: the focus is its own dashed ring (the browser's outline
+     on SVG falls on the box, not on the button). */
+  .controller-button {
+    outline: none;
+  }
+  .controller-button .focus-ring {
+    display: none;
+  }
+  .controller-button:focus-visible .focus-ring {
+    display: inline;
+  }
+
+  /* The invisible zone that receives the click on the controller map photo (at least 24 × 24 px): with the mouse over it, it is
+     tinted, to show what is about to be pressed. */
+  .press-zone {
+    fill: transparent;
+    stroke: transparent;
+  }
+  .controller-button:hover .press-zone {
+    fill: color-mix(in oklab, var(--ring) 16%, transparent);
+    stroke: color-mix(in oklab, var(--ring) 16%, transparent);
+  }
+
+  /* Cover placeholder with no image: the game's initial over a neutral pattern. */
+  .cover-hatch {
+    background-color: var(--muted);
+    background-image: repeating-linear-gradient(
+      45deg,
+      color-mix(in oklab, var(--border) 80%, transparent) 0 1px,
+      transparent 1px 12px
+    );
+  }
+}
+
+/*
+ * Windows high contrast (`forced-colors`): the controller map paints with fills and strokes in theme colours, which the
+ * system replaces with its own and could leave the text and its pill the same colour. Here it is stated which system colour
+ * each thing takes: text `CanvasText`, empty pills with a `ButtonText` border (the ones that do nothing, dashed as always),
+ * lines `CanvasText` with a `Canvas` border to see them over the photo, and what is selected, focused and being pressed in
+ * `Highlight` (the pressed one, in addition, thicker). The plate and the photo are not touched.
+ */
+@media (forced-colors: active) {
+  .map-plate {
+    forced-color-adjust: none;
+  }
+  .map-pill {
+    fill: Canvas;
+    stroke: ButtonText;
+  }
+  .map-pill-off {
+    stroke: GrayText;
+  }
+  .map-pill-text,
+  .map-name,
+  .map-extra {
+    fill: CanvasText;
+  }
+  .map-halo,
+  .map-ring-halo {
+    stroke: Canvas;
+  }
+  .map-line {
+    stroke: CanvasText;
+  }
+  .map-line-chosen,
+  .map-line-lit {
+    stroke: Highlight;
+  }
+  .map-dot {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+  .map-dot-lit {
+    fill: Highlight;
+  }
+  .map-ring,
+  .map-light-ring {
+    stroke: Highlight;
+  }
+  .map-light,
+  .map-ring-fill {
+    fill: Highlight;
+  }
+  .controller-button:hover .press-zone {
+    fill: color-mix(in oklab, Highlight 25%, transparent);
+    stroke: color-mix(in oklab, Highlight 25%, transparent);
+  }
+
+  /*
+   * «Live pressure» (`SensorBar`): Windows changes every `background-color` to `Canvas`, and the zones, the threshold marks, the
+   * zero line and the triangle that points at the pressure are colour fills: the bar was left empty. The meter's children are taken out of
+   * forced adjustment and painted with system colours: marks, line and triangle (the `aria-hidden` children) in `CanvasText`; the zones, which
+   * cannot depend on colour, with a pattern per type (wide hatching = soft, tight hatching = hard, solid = maximum) and the current level's one
+   * (the one that carries `opacity-90` in the component) in `Highlight`, the others in `GrayText`. If the classes of
+   * `BarraSensor` are changed, `ui1-g08-high-contrast-bars.test.ts` warns.
+   */
+  [role='meter'] > div {
+    forced-color-adjust: none;
+  }
+  [role='meter'] > div[aria-hidden='true'] {
+    background-color: CanvasText;
+  }
+  [role='meter'] > .bg-zone-soft,
+  [role='meter'] > .bg-zone-hard,
+  [role='meter'] > .bg-zone-maximum {
+    background-color: transparent;
+    opacity: 1;
+  }
+  [role='meter'] > .bg-zone-soft {
+    background-image: repeating-linear-gradient(135deg, GrayText 0 2px, transparent 2px 8px);
+  }
+  [role='meter'] > .bg-zone-soft.opacity-90 {
+    background-image: repeating-linear-gradient(135deg, Highlight 0 2px, transparent 2px 8px);
+  }
+  [role='meter'] > .bg-zone-hard {
+    background-image: repeating-linear-gradient(135deg, GrayText 0 2px, transparent 2px 4px);
+  }
+  [role='meter'] > .bg-zone-hard.opacity-90 {
+    background-image: repeating-linear-gradient(135deg, Highlight 0 2px, transparent 2px 4px);
+  }
+  [role='meter'] > .bg-zone-maximum {
+    background-color: GrayText;
+  }
+  [role='meter'] > .bg-zone-maximum.opacity-90 {
+    background-color: Highlight;
+  }
+}

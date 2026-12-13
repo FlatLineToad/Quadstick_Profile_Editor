@@ -1,0 +1,91 @@
+# cargo-deny for the configuration app: licences, security advisories, bans and sources.
+#
+#   cargo deny check            (from app/)
+#
+# Advisories appear without the code changing (they are published in the RustSec database): run it
+# before every delivery, not only when touching dependencies.
+
+[graph]
+# v1 is only built for 64-bit Windows. Without this cargo-deny looks at the graph of ALL
+# platforms and mixes in the Linux crates (gtk, webkit2gtk, zbus, reqwest...) that never go into
+# the exe. If it is ever built for Mac or Linux, add their targets here.
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# Vulnerabilities, unmaintained crates and yanked versions: they always fail. An advisory is only
+# ignored with its id and the reason written down, and the reason must be checkable.
+unmaintained = "all"
+yanked = "deny"
+ignore = [
+    # The four of `zip` 8.6.0, which `vendor/qcm-config` pins with `=` (exhaustive review, A-1).
+    # They only affect `ZipArchive::extract` / `ZipStreamReader::extract`; the library opens the
+    # .xlsx with `ZipArchive::new` and `by_name`, in memory and with caps, and writes with `ZipWriter`.
+    # That nobody calls `extract` is enforced by `clippy.toml` (disallowed-methods). The fix is
+    # raising `zip` to 9.x in the copy (A-1, own change in ORIGIN.md): when doing so, remove this.
+    { id = "RUSTSEC-2026-0367", reason = "zip 8.6.0: only extract() keeps SUID/SGID; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
+    { id = "RUSTSEC-2026-0368", reason = "zip 8.6.0: only extract() creates links outside the target; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
+    { id = "RUSTSEC-2026-0369", reason = "zip 8.6.0: only extract() applies permissions through links; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
+    { id = "RUSTSEC-2026-0429", reason = "zip 8.6.0: only extract() aborts with a link of huge size; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
+]
+
+[licenses]
+# Closed list: the app depends on nothing with another licence. If a new dependency needs
+# a licence that is not here, the list is NOT widened: another dependency is found or it is decided
+# explicitly. Every one of them can go into a GPL-3.0-or-later program, which is what the app is.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "CC0-1.0",
+    "Unicode-3.0",
+    "MPL-2.0",
+    # Apache-2.0 plus an exception that only adds permissiveness (R29). It comes from `target-lexicon` via
+    # cfg-expr <- system-deps <- the Linux gtk/webkit crates that Tauri pulls in: with `[graph]`
+    # on Windows only it no longer appears, but it is kept in case the Linux target is added.
+    "Apache-2.0 WITH LLVM-exception",
+]
+# Today there are no dependencies with any of them (BSD, ISC, Zlib...): do not complain.
+unused-allowed-license = "allow"
+confidence-threshold = 0.93
+
+# The crates of this workspace (all `publish = false`) are ours: GPL-3.0-or-later since 2026-12-11 (`LICENSE`), and
+# `vendor/qcm-config` MIT, as the original. The list above is for what others write.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+# Workspace paths (`path = ...` without a version) count as wildcards: they are allowed.
+wildcards = "deny"
+allow-wildcard-paths = true
+# «No network» (ARCHITECTURE.md §5): no HTTP, TLS or websocket client in the Windows exe, and no
+# Tauri plugins that open processes, URLs or updates. `tokio`, `mio` and `socket2` are there
+# (Tauri's executor): they are asynchronous I/O, not network clients, and are not banned.
+# The app's one request (the Steam store's cover of a new profile, `games::store`) goes through
+# WinHTTP, the Windows client (`windows-sys`), on purpose: none of these crates comes in for it.
+deny = [
+    { crate = "reqwest", reason = "the app does not use the network" },
+    { crate = "hyper", reason = "the app does not use the network" },
+    { crate = "ureq", reason = "the app does not use the network" },
+    { crate = "isahc", reason = "the app does not use the network" },
+    { crate = "attohttpc", reason = "the app does not use the network" },
+    { crate = "curl", reason = "the app does not use the network" },
+    { crate = "native-tls", reason = "the app does not use the network" },
+    { crate = "rustls", reason = "the app does not use the network" },
+    { crate = "openssl", reason = "the app does not use the network" },
+    { crate = "tungstenite", reason = "the app does not use the network" },
+    { crate = "tauri-plugin-http", reason = "the app does not use the network" },
+    { crate = "tauri-plugin-updater", reason = "no automatic update in v1" },
+    { crate = "tauri-plugin-shell", reason = "no processes" },
+    { crate = "tauri-plugin-opener", reason = "no opening of URLs or files outside" },
+]
+
+[sources]
+# Everything from crates.io; nothing from git or other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

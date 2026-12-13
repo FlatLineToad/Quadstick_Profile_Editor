@@ -1,0 +1,10 @@
+{"tx":{"id":1,"cmd":"stage_begin","name":"prefs.csv","size":126,"crc":"013d1f1c"}}
+{"rx":{"id":1,"ok":true}}
+{"tx":{"id":2,"cmd":"stage_data","name":"prefs.csv","off":0,"data":"UXVhZFN0aWNrIENvbmZpZ3VyYXRpb24sVmVyc2lvbiAxLjEKUHJlZmVyZW5jZXMsLCwsCnByZWZzLmNzdiwsLCwKUHJlZmVyZW5jZSxWYWx1ZSxVbml0cyxEZXNjcmlwdGlvbiwKc2lwX3B1ZmZfdGhyZXNob2xkLDQxLCwK"}}
+{"rx":{"id":2,"ok":true}}
+{"tx":{"id":3,"cmd":"stage_end","name":"prefs.csv"}}
+{"rx":{"id":3,"ok":false,"err":"crc","msg":"the checksum does not match: the file is not activated"}}
+{"tx":{"id":4,"cmd":"status"}}
+{"rx":{"id":4,"ok":true,"staged":[],"removed":[],"profile":null,"mode":1}}
+{"tx":{"id":5,"cmd":"ls"}}
+{"rx":{"id":5,"ok":true,"files":[]}}

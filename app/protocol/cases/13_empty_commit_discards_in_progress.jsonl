@@ -1,0 +1,16 @@
+{"tx":{"id":1,"cmd":"stage_begin","name":"prefs.csv","size":126,"crc":"013d1f1c"}}
+{"rx":{"id":1,"ok":true}}
+{"tx":{"id":2,"cmd":"stage_data","name":"prefs.csv","off":0,"data":"UXVhZFN0aWNrIENvbmZpZ3VyYXRpb24sVmVyc2lvbiAxLjEKUHJlZmVyZW5jZXMsLCwsCnByZWZzLmNzdiwsLCwKUHJlZmVyZW5jZSxWYWx1ZSxVbml0cyxEZXNjcmlwdGlvbiwKc2lwX3B1ZmZfdGhyZXNob2xkLDQwLCwK"}}
+{"rx":{"id":2,"ok":true}}
+{"tx":{"id":3,"cmd":"status"}}
+{"rx":{"id":3,"ok":true,"staged":[],"removed":[],"profile":null,"mode":1}}
+{"tx":{"id":4,"cmd":"commit"}}
+{"rx":{"id":4,"ok":true,"files":[]}}
+{"tx":{"id":5,"cmd":"stage_end","name":"prefs.csv"}}
+{"rx":{"id":5,"ok":false,"err":"nofile","msg":"the file does not exist (or there is no stage_begin in progress for it)"}}
+{"tx":{"id":6,"cmd":"stage_data","name":"prefs.csv","off":126,"data":"eA=="}}
+{"rx":{"id":6,"ok":false,"err":"nofile","msg":"the file does not exist (or there is no stage_begin in progress for it)"}}
+{"tx":{"id":7,"cmd":"status"}}
+{"rx":{"id":7,"ok":true,"staged":[],"removed":[],"profile":null,"mode":1}}
+{"tx":{"id":8,"cmd":"ls"}}
+{"rx":{"id":8,"ok":true,"files":[]}}

@@ -1,0 +1,6 @@
+{"tx":{"id":1,"cmd":"ping"}}
+{"rx":{"id":1,"ok":false,"err":"cmd","msg":"unknown command: ping"}}
+{"tx":{"id":2,"foo":1}}
+{"rx":{"id":2,"ok":false,"err":"cmd","msg":"the command is missing"}}
+{"tx":{"id":3,"cmd":"status"}}
+{"rx":{"id":3,"ok":true,"staged":[],"removed":[],"profile":null,"mode":1}}

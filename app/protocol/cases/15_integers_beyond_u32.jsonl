@@ -1,0 +1,16 @@
+{"tx":{"id":1,"cmd":"stage_begin","name":"prefs.csv","size":4294967295,"crc":"00000000"}}
+{"rx":{"id":1,"ok":false,"err":"space","msg":"too many bytes: the controller stores 65536 in total"}}
+{"tx":{"id":2,"cmd":"stage_begin","name":"prefs.csv","size":4294967296,"crc":"00000000"}}
+{"rx":{"id":2,"ok":false,"err":"args","msg":"not an integer from 0 to 4294967295"}}
+{"tx":{"id":3,"cmd":"stage_data","name":"prefs.csv","off":4294967296,"data":"eA=="}}
+{"rx":{"id":3,"ok":false,"err":"args","msg":"not an integer from 0 to 4294967295"}}
+{"tx":{"id":4,"cmd":"read","name":"prefs.csv","off":4294967296,"len":1}}
+{"rx":{"id":4,"ok":false,"err":"args","msg":"not an integer from 0 to 4294967295"}}
+{"tx":{"id":5,"cmd":"read","name":"prefs.csv","off":0,"len":4294967297}}
+{"rx":{"id":5,"ok":false,"err":"args","msg":"not an integer from 0 to 4294967295"}}
+{"tx":{"id":6,"cmd":"read","name":"prefs.csv","off":0,"len":1}}
+{"rx":{"id":6,"ok":false,"err":"nofile","msg":"the file does not exist (or there is no stage_begin in progress for it)"}}
+{"tx":{"id":7,"cmd":"status"}}
+{"rx":{"id":7,"ok":true,"staged":[],"removed":[],"profile":null,"mode":1}}
+{"tx":{"id":8,"cmd":"ls"}}
+{"rx":{"id":8,"ok":true,"files":[]}}

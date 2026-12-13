@@ -1,0 +1,603 @@
+# Reference cases of the profile functions. The firmware (firmware/tests/test_vectors.c) and the app's simulator
+# (the `meets_the_reference_vectors` test of app/crates/simulator/src/engine.rs) run them from this same file: if one drifts, the other gives it away.
+#
+#   case <name>                        starts a case (each case starts from a freshly booted controller, mode 1)
+#   row <output>|<function and parameters>|<input>
+#   rows <n> <output>|<function>|<input>   the same row n times
+#   mode <channel>                     the rows that follow go to a new mode sheet (mode 2, 3...) with that channel (usb, bt...)
+#   pref <name>|<value>                a row of the profile's Preferences sheet (the sheet goes at the end of the file)
+#   step <ms> <n0,n1,n2,n3> <buttons> [fields]
+#                                      at <ms> the four sensors are at the levels n (0 rest, ±1 soft, ±2 hard; + puff, - sip)
+#                                      and the controller's buttons are <buttons> (hex, XInput mask: A 1000, B 2000, X 4000,
+#                                      Y 8000, LB 0100, RB 0200, back 0020, start 0010, D-pad N 0001, S 0002, W 0004, E 0008)
+#
+# Optional step fields: `joy=<x>,<y>` (the joystick, -1 to 1, + = right / up) and `lip=<v>` (0 to 1) are inputs, at rest
+# if absent; `lt=`, `rt=` (0 to 255), `lx=`, `ly=`, `rx=`, `ry=` (-32767 to 32767) and `mode=` (the active mode, from 1)
+# are expected values, compared only when the step gives them; so are the mouse and keyboard ones (see their cases at the
+# end: `mb=`, `km=`, `keys=`, `nk=`, `dx=`, `dy=`, `wh=`, `pan=`). The buttons are always compared. Times increase within a
+# case. The default preferences are the firmware's: multipliers up 140, down 130, left and right 100 %, D-pad rings at
+# 25 and 80 %, soft delay 1300 ms, lip from 8 to 35 %.
+
+case toggle_flips_on_each_edge
+row A|toggle|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 200 0,2,0,0 1000
+step 300 0,0,0,0 1000
+step 400 0,2,0,0 0000
+step 500 0,0,0,0 0000
+step 600 0,2,0,0 1000
+
+case normal_follows_the_input
+row B|normal|mp_center_sip
+step 0 0,0,0,0 0000
+step 100 0,-2,0,0 2000
+step 200 0,0,0,0 0000
+
+case pulse_gives_three_100_ms_pulses
+row A|pulse 100 3|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 150 0,2,0,0 1000
+step 250 0,2,0,0 0000
+step 350 0,2,0,0 1000
+step 450 0,2,0,0 0000
+step 550 0,2,0,0 1000
+step 650 0,2,0,0 0000
+step 750 0,2,0,0 0000
+
+case delay_on_waits_before_turning_on
+row A|delay_on 300|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 0000
+step 300 0,2,0,0 0000
+step 400 0,2,0,0 1000
+step 500 0,2,0,0 1000
+step 600 0,0,0,0 0000
+
+case delay_off_holds_after_release
+row A|delay_off 300|mp_center_puff
+step 100 0,2,0,0 1000
+step 150 0,2,0,0 1000
+step 200 0,0,0,0 1000
+step 400 0,0,0,0 1000
+step 500 0,0,0,0 0000
+
+case delayed_latch_latches_and_releases
+row A|delayed_latch 300|mp_center_puff
+step 100 0,2,0,0 1000
+step 300 0,2,0,0 1000
+step 400 0,2,0,0 1000
+step 500 0,0,0,0 1000
+step 600 0,2,0,0 1000
+step 700 0,2,0,0 1000
+step 800 0,0,0,0 0000
+
+case short_tap_gives_a_pulse_on_release
+row A|tap 500 100|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 0000
+step 300 0,0,0,0 1000
+step 350 0,0,0,0 1000
+step 400 0,0,0,0 0000
+
+case long_tap_gives_nothing
+row A|tap 500 100|mp_center_puff
+step 100 0,2,0,0 0000
+step 1100 0,0,0,0 0000
+step 1150 0,0,0,0 0000
+
+case repeat_repeats_at_10_hz_after_the_wait
+row A|repeat 10 200|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 250 0,2,0,0 1000
+step 340 0,2,0,0 1000
+step 360 0,2,0,0 0000
+step 420 0,2,0,0 1000
+step 500 0,0,0,0 0000
+
+case force_off_turns_off_what_another_row_turns_on
+row A|normal|mp_left_puff
+row A|force_off|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 2,0,0,0 1000
+step 200 2,2,0,0 0000
+step 300 2,0,0,0 1000
+
+case less_than_is_on_while_there_is_no_gesture
+row A|less_than 50|mp_center_puff
+step 0 0,0,0,0 1000
+step 100 0,2,0,0 0000
+
+case greater_than_is_on_with_a_gesture
+row A|greater_than 50|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 200 0,0,0,0 0000
+
+# Rows as the app and the QuadStick write them (exhaustive review, LNK-01). The third field of `row` is the rest of the
+# line, so it can carry more raw cells: D to J are inputs, K (comment) and L (action name) are ignored.
+case action_name_in_column_l_does_not_stop_the_row
+row A|normal|mp_center_puff,,,,,,,,,Jump
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 200 0,0,0,0 0000
+
+case comment_in_column_k_does_not_stop_the_row
+row A|normal|mp_center_puff,,,,,,,,note
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 200 0,0,0,0 0000
+
+case input_in_column_d_with_c_empty
+row A|normal|,mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 200 0,0,0,0 0000
+
+case quoted_empty_cell_and_quoted_comma_in_the_comment
+row A|normal|mp_center_puff,"",,,,,,,"note, with comma"
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 200 0,0,0,0 0000
+
+# A parameter is at most 6 characters, leading zeros included (`parse_u`, LNK-08).
+case six_character_parameter_is_accepted
+row A|pulse 000100 3|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 1000
+step 150 0,2,0,0 1000
+step 250 0,2,0,0 0000
+step 350 0,2,0,0 1000
+
+case seven_character_parameter_is_rejected_and_the_row_does_not_run
+row A|pulse 0000100 3|mp_center_puff
+step 0 0,0,0,0 0000
+step 100 0,2,0,0 0000
+step 200 0,0,0,0 0000
+
+# ---- Mouthpiece tube combinations (`val_raw` of qs_run.c): the three mouthpiece tubes at the same level and direction.
+# Two or more of them at once are a combination, and then the lone inputs of those tubes do not count. The side tube
+# (the fourth level) is never part of one.
+case a_combination_needs_its_tubes_and_silences_the_lone_ones
+row A|normal|mp_left_center_puff
+row B|normal|mp_left_puff
+row X|normal|mp_center_puff
+step 0 0,0,0,0 0000
+step 10 2,0,0,0 2000
+step 20 2,2,0,0 1000
+step 30 0,2,0,0 4000
+step 40 2,1,0,0 2000
+step 50 2,2,2,0 0000
+step 60 2,2,0,2 1000
+
+case soft_combinations_are_their_own
+row Y|normal|mp_left_right_sip_soft
+row A|normal|mp_left_right_sip
+step 0 -1,0,-1,0 8000
+step 10 -1,-1,-1,0 0000
+step 20 -1,0,-2,0 0000
+step 30 -2,0,-2,0 1000
+
+case the_triple_and_the_right_center_combinations
+row A|normal|mp_triple_puff
+row B|normal|mp_right_center_sip
+step 0 2,2,2,0 1000
+step 10 0,-2,-2,0 2000
+step 20 0,-2,0,0 0000
+
+# ---- One gesture on several rows: each row runs on its own, and a mode change on one of them does not stop the others
+# (the new mode runs in that same pass). The left bumper's output name is `left_bumper` (`output_id` of qs_run.c): `LB`
+# is only its name in the button masks of these steps.
+case every_row_of_a_gesture_runs
+row A|normal|mp_left_center_puff
+row left_bumper|normal|mp_left_center_puff
+step 0 0,0,0,0 0000
+step 10 2,2,0,0 1100
+step 20 0,0,0,0 0000
+
+case a_mode_change_on_a_gesture_does_not_stop_its_other_rows
+row X|normal|mp_left_center_puff
+row increment_mode|normal|mp_left_center_puff
+mode usb
+row X|normal|mp_left_center_puff
+step 0 0,0,0,0 0000 mode=1
+step 10 2,2,0,0 4000 mode=2
+step 20 0,0,0,0 0000 mode=2
+
+# ---- constant, center and any_direction
+case constant_is_always_on
+row A|normal|constant
+step 0 0,0,0,0 1000
+step 10 2,0,0,0 1000
+
+case center_with_the_joystick_at_rest_and_any_direction_out_of_it
+row A|normal|center
+row B|normal|any_direction
+step 0 0,0,0,0 1000
+step 10 0,0,0,0 2000 joy=0,1
+step 20 0,0,0,0 1000 joy=0,0
+
+# From rest straight into the band between two zones (24 degrees, between N and NE): no sector yet, so still `center`.
+case a_zone_needs_a_sector_first
+row A|normal|center
+row B|normal|any_direction
+step 0 0,0,0,0 1000 joy=0.4067,0.6525
+step 10 0,0,0,0 2000 joy=0.6,0.45
+
+# ---- Joystick zones (`zone_update`): the outer ring (80 %) is immediate; the sector follows the stick while the ring is
+# kept, and in the band between two zones (more than 18 degrees from both) the previous sector stays.
+case the_outer_ring_is_immediate_and_the_sector_follows_the_stick
+row dpad_N|normal|N
+row dpad_E|normal|E
+row A|normal|NE
+step 0 0,0,0,0 0001 joy=0,0.6
+step 10 0,0,0,0 0008 joy=0.9,0
+step 20 0,0,0,0 1000 joy=0.7,0.5
+step 30 0,0,0,0 0000 joy=0,0.05
+step 40 0,0,0,0 0000 joy=0,0.5
+
+case between_two_zones_the_previous_one_stays
+row dpad_N|normal|N
+row A|normal|NE
+step 0 0,0,0,0 0001 joy=0,0.7
+step 10 0,0,0,0 0001 joy=0.4067,0.6525
+step 20 0,0,0,0 1000 joy=0.6,0.45
+step 30 0,0,0,0 1000 joy=0.4067,0.6525
+step 40 0,0,0,0 0001 joy=0.2,0.7
+
+# The inner ring (25 %) waits the soft delay; once it fires, the outer one cannot until the stick goes back below half of
+# the inner ring.
+case the_inner_ring_waits_and_holds_the_outer_one_until_the_centre
+row A|normal|N_inner
+row B|normal|N
+step 0 0,0,0,0 0000 joy=0,0.3
+step 1000 0,0,0,0 0000 joy=0,0.3
+step 1300 0,0,0,0 1000 joy=0,0.3
+step 1400 0,0,0,0 1000 joy=0,0.7
+step 1500 0,0,0,0 0000 joy=0,0.05
+step 1600 0,0,0,0 2000 joy=0,0.7
+
+case the_inner_wait_starts_again_after_dropping_below_the_ring
+row A|normal|E_inner
+row B|normal|center
+step 0 0,0,0,0 2000
+step 100 0,0,0,0 0000 joy=0.5,0
+step 1000 0,0,0,0 0000 joy=0.2,0
+step 1500 0,0,0,0 0000 joy=0.5,0
+step 2700 0,0,0,0 0000 joy=0.5,0
+step 2800 0,0,0,0 1000 joy=0.5,0
+
+# ---- Joystick directions and the lip as inputs: proportional, with the multipliers and the lip range.
+case the_joystick_directions_follow_the_multipliers
+row left_joy_right|normal|right
+row left_joy_up|normal|up
+row left_joy_down|normal|down
+row A|normal|left
+step 0 0,0,0,0 0000 joy=0.25,0 lx=8192
+step 10 0,0,0,0 0000 joy=0.8,0 lx=26214
+step 20 0,0,0,0 0000 joy=0,0.5 ly=22937
+step 30 0,0,0,0 0000 joy=0,0.9 ly=32767
+step 40 0,0,0,0 0000 joy=0,-0.5 ly=-21299
+step 50 0,0,0,0 0000 joy=-0.4,0 lx=0
+step 60 0,0,0,0 1000 joy=-0.6,0 lx=0
+
+case greater_than_with_the_joystick
+row A|greater_than 50 30|right
+step 0 0,0,0,0 0000 joy=0.4,0
+step 10 0,0,0,0 1000 joy=0.6,0
+step 20 0,0,0,0 1000 joy=0.4,0
+step 30 0,0,0,0 0000 joy=0.2,0
+
+case the_lip_counts_between_its_minimum_and_maximum
+row right_trigger|normal|lip
+row A|normal|lip
+step 0 0,0,0,0 0000 lip=0.05 rt=0
+step 10 0,0,0,0 1000 lip=0.2 rt=113
+step 20 0,0,0,0 1000 lip=0.3 rt=208
+step 30 0,0,0,0 1000 lip=0.5 rt=255
+
+# lip_soft: the lip held between the minimum and the maximum for the soft delay (here 200 ms). In a mode that uses it,
+# lip only counts from the maximum and the two exclude each other; a quick full press does not give lip_soft, and coming
+# down from the maximum the delay starts again.
+case lip_soft_and_lip_exclude_each_other
+pref sip_puff_delay_soft|200
+row A|normal|lip_soft
+row B|normal|lip
+step 0 0,0,0,0 0000 lip=0.2
+step 150 0,0,0,0 0000 lip=0.2
+step 210 0,0,0,0 1000 lip=0.2
+step 220 0,0,0,0 2000 lip=0.6
+step 230 0,0,0,0 0000 lip=0
+step 240 0,0,0,0 0000 lip=0.2
+step 260 0,0,0,0 2000 lip=0.6
+step 300 0,0,0,0 0000 lip=0.2
+
+# Without lip_soft in the mode, lip is as always: a button from the minimum (8 %), as the manual says.
+case lip_without_lip_soft_as_always
+row B|normal|lip
+step 0 0,0,0,0 0000 lip=0.05
+step 10 0,0,0,0 2000 lip=0.1
+
+# ---- The diagonal D-pad: two buttons at once.
+case the_diagonal_dpad_presses_two_buttons
+row dpad_NE|normal|mp_center_puff
+row dpad_SW|normal|mp_center_sip
+row dpad_SE|normal|mp_left_puff
+row dpad_NW|normal|mp_left_sip
+step 0 0,2,0,0 0009
+step 10 0,-2,0,0 0006
+step 20 2,0,0,0 000a
+step 30 -2,0,0,0 0005
+
+# ---- The axes: the rows of an output add up, and each output is applied in the firmware's order (right, then left)
+# with the axis clamped after each one: 2 to the right and 1 to the left is 0, not 1.
+case the_axes_add_up_and_clamp_in_the_firmware_order
+row left_joy_right|normal|mp_left_puff
+row left_joy_right|normal|mp_center_puff_soft
+row left_joy_left|normal|right_puff
+step 0 2,1,0,2 0000 lx=0
+step 10 2,0,0,2 0000 lx=0
+step 20 0,0,0,2 0000 lx=-32767
+step 30 2,1,0,0 0000 lx=32767
+
+# ---- At most 128 rows per mode: the mouse and keyboard ones count too.
+case only_128_rows_per_mode_the_keyboard_ones_included
+rows 128 kb_a|normal|mp_left_puff
+row A|normal|mp_center_puff
+step 0 0,2,0,0 0000
+
+case the_127th_and_128th_rows_still_run
+rows 126 kb_a|normal|mp_left_puff
+row A|normal|mp_center_puff
+row B|normal|mp_center_puff
+step 0 0,2,0,0 3000
+
+# ---- Mode changes (`increment_mode` / `decrement_mode`): on the edge of their input, wrapping around at the ends; the
+# new mode runs in that same pass and starts from what is already held.
+case increment_and_decrement_mode_on_the_edge
+row increment_mode|normal|right_puff
+row A|normal|mp_center_puff
+mode usb
+row increment_mode|normal|right_puff
+row B|normal|mp_center_puff
+mode usb
+row decrement_mode|normal|right_sip
+row X|normal|mp_center_puff
+step 0 0,2,0,0 1000 mode=1
+step 10 0,2,0,2 2000 mode=2
+step 20 0,2,0,2 2000 mode=2
+step 30 0,2,0,0 2000 mode=2
+step 40 0,2,0,2 4000 mode=3
+step 50 0,2,0,0 4000 mode=3
+step 60 0,2,0,-2 2000 mode=2
+step 70 0,2,0,0 2000 mode=2
+step 80 0,2,0,2 4000 mode=3
+
+case the_mode_change_wraps_around_at_both_ends
+row decrement_mode|normal|right_sip
+row A|normal|constant
+mode usb
+row B|normal|constant
+mode usb
+row X|normal|constant
+row increment_mode|normal|right_puff
+step 0 0,0,0,0 1000 mode=1
+step 10 0,0,0,-2 4000 mode=3
+step 20 0,0,0,0 4000 mode=3
+step 30 0,0,0,2 1000 mode=1
+
+case the_new_mode_starts_from_what_is_already_held
+row increment_mode|normal|right_puff
+mode usb
+row Y|toggle|right_puff
+step 0 0,0,0,0 0000 mode=1
+step 10 0,0,0,2 0000 mode=2
+step 20 0,0,0,0 0000 mode=2
+step 30 0,0,0,2 8000 mode=2
+
+case a_toggle_survives_only_into_a_mode_that_toggles_the_same_output
+row A|toggle|mp_center_puff
+row increment_mode|normal|right_puff
+mode usb
+row A|toggle|mp_left_puff
+row increment_mode|normal|right_puff
+mode usb
+row A|normal|mp_left_puff
+row increment_mode|normal|right_puff
+step 0 0,2,0,0 1000 mode=1
+step 10 0,0,0,0 1000
+step 20 0,0,0,2 1000 mode=2
+step 30 0,0,0,0 1000 mode=2
+step 40 0,0,0,2 0000 mode=3
+step 50 0,0,0,0 0000
+step 60 0,0,0,2 0000 mode=1
+
+case a_mode_that_is_not_for_usb_counts_but_runs_nothing
+row increment_mode|normal|right_puff
+row A|normal|constant
+mode bt
+row B|normal|constant
+row increment_mode|normal|right_puff
+step 0 0,0,0,0 1000 mode=1
+step 10 0,0,0,2 0000 mode=2
+step 20 0,0,0,0 0000 mode=2
+step 30 0,0,0,2 0000 mode=2
+
+# At most 16 modes: the 17th sheet is ignored, so going down from mode 1 lands on the 16th.
+case only_16_modes
+row decrement_mode|normal|right_sip
+row A|normal|constant
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+mode usb
+row B|normal|constant
+mode usb
+row X|normal|constant
+step 0 0,0,0,0 1000 mode=1
+step 10 0,0,0,-2 2000 mode=16
+
+# ---- Preferences set in a mode sheet (`name,function,value`): the value is column C, the only input; the last valid
+# row wins and a bad one (out of range, not a whole number, more than one) is skipped. The name ignores case.
+case a_mode_setting_changes_the_rings_of_its_mode
+row joystick_D_Pad_outer|normal|50
+row A|normal|N
+step 0 0,0,0,0 1000 joy=0,0.4
+
+case mode_settings_last_valid_row_wins_and_bad_ones_are_skipped
+row deflection_multiplier_right|normal|150
+row Deflection_Multiplier_Right|normal|200
+row deflection_multiplier_right|normal|1001
+row deflection_multiplier_right|normal|200.0
+row deflection_multiplier_right|normal|300,400
+row left_joy_right|normal|right
+step 0 0,0,0,0 0000 joy=0.25,0 lx=16384
+
+# Impossible rings in a mode go back to the profile ones (25 and 80 %).
+case impossible_rings_of_a_mode_go_back_to_the_profile_ones
+row joystick_D_Pad_inner|normal|90
+row A|normal|N
+row B|normal|N_inner
+step 0 0,0,0,0 0000 joy=0,0.3
+step 1300 0,0,0,0 2000 joy=0,0.3
+
+case the_inner_ring_waits_the_soft_delay_of_its_mode
+row sip_puff_delay_soft|normal|500
+row A|normal|S_inner
+step 0 0,0,0,0 0000 joy=0,-0.3
+step 499 0,0,0,0 0000 joy=0,-0.3
+step 500 0,0,0,0 1000 joy=0,-0.3
+
+# Impossible thresholds in a mode (hard 5 below soft 8) take all the profile thresholds, the soft delay included.
+case impossible_thresholds_of_a_mode_take_the_profile_ones_delay_included
+row sip_puff_threshold|normal|5
+row sip_puff_delay_soft|normal|500
+row A|normal|S_inner
+step 0 0,0,0,0 0000 joy=0,-0.3
+step 500 0,0,0,0 0000 joy=0,-0.3
+step 1300 0,0,0,0 1000 joy=0,-0.3
+
+case the_lip_range_of_a_mode
+row lip_position_maximum|normal|10
+row right_trigger|normal|lip
+step 0 0,0,0,0 0000 lip=0.1 rt=102
+step 10 0,0,0,0 0000 lip=0.2 rt=255
+
+# The Preferences sheet sets the profile's value; a mode overrides it while it is active, and its multipliers count in
+# the pass of the change.
+case the_preferences_sheet_and_the_settings_of_each_mode
+pref deflection_multiplier_right|200
+row left_joy_right|normal|right
+row increment_mode|normal|right_puff
+mode usb
+row deflection_multiplier_right|normal|100
+row left_joy_right|normal|right
+row increment_mode|normal|right_puff
+step 0 0,0,0,0 0000 joy=0.25,0 lx=16384 mode=1
+step 10 0,0,0,2 0000 joy=0.25,0 lx=8192 mode=2
+step 20 0,0,0,0 0000 joy=0.25,0 lx=8192 mode=2
+step 30 0,0,0,2 0000 joy=0.25,0 lx=16384 mode=1
+
+case a_bad_value_in_the_preferences_sheet_keeps_the_default
+pref deflection_multiplier_right|0
+pref joystick_D_Pad_outer|abc
+row left_joy_right|normal|right
+row A|normal|N
+step 0 0,0,0,0 0000 joy=0.25,0 lx=8192
+step 10 0,0,0,0 1000 joy=0,0.6
+
+# ---- The mouse and the keyboard (`hid_update` and `qs_hid_take_mouse`). Step fields: `mb=` the mouse buttons (hex: 01
+# left, 02 right, 04 middle, 08 back, 10 forward), `km=` the modifiers (hex: 01 left control, 02 left shift, 04 left alt,
+# 08 left gui, 10 to 80 the right-hand ones), `keys=` the HID usages of the keys in the report (hex, in the order of the
+# key table, not of the rows; `-` none), `nk=` how many keys are pressed (only 6 fit in the report). `dx=`, `dy=`, `wh=`
+# and `pan=` collect the movement accumulated since the last collection (counts and notches, + = right / down / wheel up
+# / pan right; the fraction stays for the next one); a step that gives none of them does not collect.
+case the_mouse_buttons
+row mouse_left_button|normal|mp_center_puff
+row mouse_right_button|normal|mp_center_sip
+row mouse_middle_button|normal|mp_left_puff
+row mouse_back|normal|mp_left_sip
+row mouse_forward|normal|right_puff
+step 0 0,2,0,0 0000 mb=01
+step 10 0,-2,0,0 0000 mb=02
+step 20 2,0,0,0 0000 mb=04
+step 30 -2,0,0,0 0000 mb=08
+step 40 0,0,0,2 0000 mb=10
+step 50 0,0,0,0 0000 mb=00
+
+case keys_go_in_the_order_of_the_key_table_and_modifiers_are_bits
+row kb_b|normal|mp_left_puff_soft
+row kb_a|normal|mp_center_puff
+row kb_left_shift|normal|right_puff
+row kb_right_gui|normal|right_puff
+row kb_exsel|normal|mp_right_puff
+row kb_keypad_00|normal|mp_right_puff
+step 0 0,0,0,0 0000 keys=- nk=0 km=00
+step 10 1,2,0,0 0000 keys=04,05 nk=2 km=00
+step 20 0,0,0,2 0000 keys=- km=82
+step 30 0,0,2,0 0000 keys=a4,b0 nk=2
+
+case only_six_keys_fit_in_the_report
+row kb_g|normal|constant
+row kb_f|normal|constant
+row kb_e|normal|constant
+row kb_d|normal|constant
+row kb_c|normal|constant
+row kb_b|normal|constant
+row kb_a|normal|constant
+step 0 0,0,0,0 0000 keys=04,05,06,07,08,09 nk=7
+
+# With mouse_speed 100 the stick at full is 1000 counts per second; the mixed curve (the default) gives 0.375 at half. The
+# first pass does not move (it has no time before it) and a gap of more than 50 ms counts as 50.
+case the_mouse_moves_with_its_speed_and_the_mixed_curve
+row mouse_right|normal|right
+row mouse_up|normal|mp_center_puff
+step 0 0,0,0,0 0000 joy=1,0 dx=0 dy=0
+step 10 0,0,0,0 0000 joy=1,0 dx=10
+step 20 0,0,0,0 0000 joy=0.5,0 dx=3
+step 30 0,0,0,0 0000 joy=0.5,0 dx=4
+step 40 0,2,0,0 0000 dx=0 dy=-10
+step 100 0,2,0,0 0000 dy=-50
+
+# The speed and the curve of the active mode; the new mode's count from the pass of the change.
+case the_speed_and_the_curve_of_each_mode
+row mouse_speed|normal|200
+row mouse_response_curve|normal|0
+row mouse_right|normal|right
+row increment_mode|normal|right_puff
+mode usb
+row mouse_response_curve|normal|2
+row mouse_right|normal|right
+step 0 0,0,0,0 0000 joy=0.5,0 dx=0
+step 10 0,0,0,0 0000 joy=0.5,0 dx=10
+step 20 0,0,0,2 0000 joy=0.5,0 dx=2 mode=2
+step 30 0,0,0,2 0000 joy=0.5,0 dx=3 mode=2
+
+# The wheel and the pan: 8 notches per second at full.
+case the_wheel_and_the_pan_count_notches
+row mouse_wheel_up|normal|mp_center_puff
+row mouse_pan_left|normal|right_puff
+step 0 0,2,0,2 0000 wh=0 pan=0
+step 50 0,2,0,2 0000 wh=0 pan=0
+step 100 0,2,0,2 0000 wh=0 pan=0
+step 150 0,2,0,2 0000 wh=1 pan=-1
+
+case movement_not_collected_keeps_accumulating
+row mouse_left|normal|constant
+step 0 0,0,0,0 0000
+step 10 0,0,0,0 0000
+step 20 0,0,0,0 0000 dx=-20
+step 30 0,0,0,0 0000 dx=-10

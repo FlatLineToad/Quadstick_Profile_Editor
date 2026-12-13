@@ -1,0 +1,20 @@
+[package]
+name = "protocol"
+version = "0.1.0"
+description = "Protocol v1 (line-delimited JSON over USB CDC) between the configuration app and the controller"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true
+crc32fast.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+# Derives `ts_rs::TS` on the types that reach the interface (`Fitted`, `Telemetry`, `Pad`,
+# `LogRecord`). `app-core` turns it on; the `.ts` files come out when the tests run (see `app/.cargo/config.toml`).
+ts = ["dep:ts-rs"]
