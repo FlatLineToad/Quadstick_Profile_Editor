@@ -26,7 +26,7 @@ code is meant to build on Linux and macOS too, but that has never been tried: se
 ## Download
 
 On **Windows 10 or 11 (64-bit)**: download `qpe.exe` from the
-[latest release](https://github.com/FlatLineToad/quadstick-profile-editor/releases/latest) and run it. It is
+[latest release](https://github.com/FlatLineToad/Quadstick_Profile_Editor/releases/latest) and run it. It is
 a single file, with nothing to install. All it needs is Microsoft's WebView2, which Windows 11 and an up-to-date
 Windows 10 already have.
 
