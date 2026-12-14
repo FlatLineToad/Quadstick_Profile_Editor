@@ -4052,7 +4052,7 @@ async function logWith(u, text, ms = 6000) {
  * `.exe` (built without `app/firmware/`) it says so and fails: the update cannot be tried.
  */
 /**
- * A copy of `app/` without its firmware images (the GitLab one): the .exe carries no firmware, so there is no update, move to
+ * A copy of `app/` without its firmware images (the public one): the .exe carries no firmware, so there is no update, move to
  * the loader A's layout or giving the profiles back to offer. Says so and returns true; the walkthrough is skipped.
  */
 function withoutFirmware(what) {

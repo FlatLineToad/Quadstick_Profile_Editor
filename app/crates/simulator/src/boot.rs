@@ -698,7 +698,7 @@ mod tests {
     fn the_carried_tables_are_the_new_layout() {
         let dir = format!("{}/../../firmware", env!("CARGO_MANIFEST_DIR"));
         if !std::path::Path::new(&dir).is_dir() {
-            // A copy of `app/` without its firmware images (the GitLab one): there are no tables to read.
+            // A copy of `app/` without its firmware images (the public one): there are no tables to read.
             eprintln!("without {dir}: the tables the app carries are not checked");
             return;
         }

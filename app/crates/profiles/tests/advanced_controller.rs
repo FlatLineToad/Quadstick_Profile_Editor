@@ -30,7 +30,7 @@ fn prefs(values: &[(&str, i64)]) -> GeneralPrefs {
 }
 
 /// The names in the `PREFS` table of `firmware/core/qs_run.c`, read from the source (read-only). `None`, with a warning,
-/// in a copy of `app/` without the repository's firmware (the GitLab one): there is nothing to compare against.
+/// in a copy of `app/` without the repository's firmware (the public one): there is nothing to compare against.
 fn firmware_keys() -> Option<BTreeSet<String>> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../firmware/core/qs_run.c");
     if !path.is_file() {

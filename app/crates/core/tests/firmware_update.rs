@@ -1205,7 +1205,7 @@ fn the_carried_images_are_checked() {
 fn the_images_in_app_firmware_are_the_three_of_each_board() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../firmware");
     if !dir.is_dir() {
-        // A copy of `app/` without its firmware images (the GitLab one): the app carries none, and there is nothing to check.
+        // A copy of `app/` without its firmware images (the public one): the app carries none, and there is nothing to check.
         eprintln!(
             "without {}: the images the app carries are not checked",
             dir.display()

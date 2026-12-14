@@ -682,7 +682,7 @@ mod tests {
         }
     }
 
-    /// A copy of `app/` without its firmware images (the GitLab one): `build.rs` embeds nothing, so the tests that walk
+    /// A copy of `app/` without its firmware images (the public one): `build.rs` embeds nothing, so the tests that walk
     /// an update with the carried images have nothing to walk.
     fn without_carried_images() -> bool {
         let without = embedded_firmware::EMBEDDED.is_empty();
@@ -796,7 +796,7 @@ mod tests {
     fn the_exe_carries_the_three_images_of_each_board_and_they_pass_the_check() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../firmware");
         if !dir.is_dir() {
-            // A copy of `app/` without its firmware images (the GitLab one): `build.rs` embeds nothing, and the app offers only the update from a file.
+            // A copy of `app/` without its firmware images (the public one): `build.rs` embeds nothing, and the app offers only the update from a file.
             assert!(embedded_firmware::EMBEDDED.is_empty());
             return;
         }

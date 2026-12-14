@@ -803,7 +803,7 @@ fn preference_rows_in_another_case_are_read_as_the_firmware_reads_them() {
 // ---------------------------------------------------------------------------------------------------
 
 /// The header of the firmware that sets its limits. `None`, with a warning, in a copy of `app/` without the
-/// repository's firmware (the GitLab one).
+/// repository's firmware (the public one).
 fn firmware_header() -> Option<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../firmware/core/qs_run.h");
     if !path.is_file() {
