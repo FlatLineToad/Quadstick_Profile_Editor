@@ -5,7 +5,7 @@ use std::fs;
 use common::{ALL_FITTED, PROFILE, canonical, excel_es};
 use profiles::{Format, ProfileError, RowReason, export_profile, import_profile};
 use protocol::{Capabilities, Fitted};
-use qcm_config::{ProfileFile, export_xlsx};
+use sheetfile::{ProfileFile, export_xlsx};
 
 /// First mode: two executable rows, a `toggle`, one on a sensor that is not mounted, one
 /// with a tube combination (executed), one with a PlayStation output (converted to Xbox on import), a sequence, three mode settings (one
@@ -226,7 +226,7 @@ fn import_brings_the_validators_problems() {
     let csv = "Profile Name,,M\nf.csv\nXBox Outputs,Function,usb\nmade_up_output,normal,lip\n";
     let path = writes(&t, "p.csv", csv.as_bytes());
     let (_, report) = import_profile(&path, &Capabilities::v1(), &ALL_FITTED).unwrap();
-    // As a code, with the row and without qcm-config's English: the screen writes the sentence (phase 5 R2).
+    // As a code, with the row and with no English sentence: the screen writes the sentence (phase 5 R2).
     let p = report
         .problems
         .iter()

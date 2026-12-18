@@ -8,9 +8,9 @@ members = [
     "crates/simulator",
     "crates/link",
     "crates/profiles",
+    "crates/sheetfile",
     "crates/core",
     "src-tauri",
-    "vendor/qcm-config",
 ]
 # What a plain `cargo build`, `cargo test` or `cargo clippy` compiles: everything except the Tauri
 # layer, which needs the built interface (`ui/dist`) and compiles ~400 more crates. For that one,
@@ -21,15 +21,15 @@ default-members = [
     "crates/simulator",
     "crates/link",
     "crates/profiles",
+    "crates/sheetfile",
     "crates/core",
-    "vendor/qcm-config",
 ]
 
 [workspace.package]
 edition = "2024"
 rust-version = "1.98"
 # The app is free software under the GPL, version 3 or any later one, like the firmware it
-# carries (decided on 2026-12-11; `LICENSE`). `vendor/qcm-config` keeps its own MIT.
+# carries (decided on 2026-12-11; `LICENSE`).
 license = "GPL-3.0-or-later"
 publish = false
 
@@ -48,6 +48,11 @@ nusb = "0.2"
 # `no-serde-warnings`: ts-rs warns on every build about the serde attributes it does not understand, and
 # `Telemetry.raw` carries a `deserialize_with` (lenient read) that does not change the TS type.
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
+# `.xlsx` profiles in `sheetfile` (MIT): the zip archive, Deflate only. 9.0.5 closes
+# RUSTSEC-2026-0367/0368/0369/0429.
+zip = { version = "=9.0.5", default-features = false, features = ["deflate"] }
+# The XML parts of an `.xlsx` (MIT).
+quick-xml = "=0.42.0"
 
 # The `.exe` that ships: smaller in exchange for a slower build (LTO over the whole graph).
 # Nothing the app does is CPU-bound, so it is optimised for size.

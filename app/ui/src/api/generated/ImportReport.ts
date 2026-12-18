@@ -15,7 +15,7 @@ modes: Array<ModeReport>,
  */
 uses_factory_profile: boolean, 
 /**
- * What the `qcm-config` validator found in the file and the warnings from reading
+ * What the validator found in the file and the warnings from reading
  * the `.xlsx` ([`Problem`]).
  */
 problems: Array<Problem>, 

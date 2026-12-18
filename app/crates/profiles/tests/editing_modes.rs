@@ -635,9 +635,7 @@ fn a_mode_name_with_a_comma_and_quotes_round_trips() {
         Some(name)
     );
 
-    // Through Excel and back. The quotes are left out of this check: the workbook reader of `qcm-config` drops the
-    // XML entities of a cell (`&quot;`), whatever the cell, so a `"` does not survive an `.xlsx` (see the task report).
-    let name = "Menú, pausa";
+    // Through Excel and back, quotes included: the workbook reader decodes the XML entities of a cell (`&quot;`).
     let mut e = editing(PROFILE);
     e.add_mode(name).unwrap();
     let dir = TempDir::new().unwrap();

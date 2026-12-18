@@ -95,11 +95,11 @@ pub enum ControllerState {
     /// The controller speaks another protocol version (`proto`; 0 if it does not speak the protocol at
     /// all). Nothing is written to it.
     Incompatible { proto: u32 },
-    /// None of ours is plugged in, but an original QuadStick is (`pid`, its USB product id; the vendor is
-    /// `16D0`). The app does not configure it: nothing is written to it, and ours is still looked for.
-    /// `original_quadstick` in JSON (`snake_case` alone would split it into `quad_stick`).
+    /// None of ours is plugged in, but an original QuadStick is (`vid` and `pid`, its USB vendor and product ids:
+    /// `16D0`, or `1FC9` on older devices). The app does not configure it: nothing is written to it, and ours is
+    /// still looked for. `original_quadstick` in JSON (`snake_case` alone would split it into `quad_stick`).
     #[serde(rename = "original_quadstick")]
-    OriginalQuadStick { pid: u16 },
+    OriginalQuadStick { vid: u16, pid: u16 },
     /// None of ours has a serial port, but a BOOTSEL drive is there: a controller waits for its firmware (after an
     /// update whose image does not boot, three crashes in a row, or held while plugging it in). The drive does not say
     /// which board it is: `board` is the last one this app saw connected, if any, for the screen to propose.

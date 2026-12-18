@@ -11,7 +11,7 @@ use profiles::{
     export_profile, import_profile,
 };
 use protocol::Capabilities;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 use tempfile::TempDir;
 
 /// A QuadStick profile that already has a `Preferences` sheet with two preferences of its own, separated by a

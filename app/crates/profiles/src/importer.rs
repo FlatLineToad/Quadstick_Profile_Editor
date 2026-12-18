@@ -13,11 +13,11 @@ use protocol::{
     Capabilities, Fitted, combination_sensors, in_jack_input, input_sensor, joystick_input,
     lip_input,
 };
-use qcm_config::{
-    Binding, Issue, ModeSheet, ProfileFile, SheetType, SkippedTabKind, WorkbookLimitation,
-    XLSX_MAX_WORKBOOK_BYTES, export_xlsx, import_xlsx,
-};
 use serde::{Deserialize, Serialize};
+use sheetfile::{
+    Binding, Issue, IssueCode, ModeSheet, ProfileFile, SheetType, SkippedTabKind,
+    WorkbookLimitation, XLSX_MAX_WORKBOOK_BYTES, export_xlsx, import_xlsx,
+};
 
 use crate::advanced::{AdvancedEditing, AdvancedRow, advanced_rows, last_row_of, normalize_rows};
 use crate::format::{self, CONTROLLER_WHITESPACE, controller_cell};
@@ -117,7 +117,7 @@ pub struct ImportReport {
     pub modes: Vec<ModeReport>,
     /// With the returned text the controller would discard the profile and run the factory one.
     pub uses_factory_profile: bool,
-    /// What the `qcm-config` validator found in the file and the warnings from reading
+    /// What the validator found in the file and the warnings from reading
     /// the `.xlsx` ([`Problem`]).
     pub problems: Vec<Problem>,
     /// How many outputs (in all the modes) had a PlayStation name with an Xbox equivalent and were converted to it on
@@ -270,14 +270,14 @@ pub(crate) fn fitting_reason(input: &str, fitted: &Fitted) -> Option<RowReason> 
 
 /// The row's output is the name of a preference that the mode changes while active
 /// (`mouse_speed,,25`), not a controller output. The value goes in column C. It is the same as what
-/// the `qcm-config` validator does: it first checks whether it is one of those preferences. Without regard to case, like the
+/// the validator does: it first checks whether it is one of those preferences. Without regard to case, like the
 /// firmware's `pref_name_cmp`. The ones this version runs are answered before ([`Capabilities::mode_setting`]): this
 /// one is for the reason of the others.
 fn is_mode_setting(output: &str) -> bool {
     static SETTINGS: OnceLock<HashSet<String>> = OnceLock::new();
     SETTINGS
         .get_or_init(|| {
-            qcm_config::load_preferences()
+            sheetfile::load_preferences()
                 .unwrap_or_default()
                 .into_iter()
                 .filter(|p| p.mode_override)
@@ -318,22 +318,21 @@ fn is_from_advanced_row(warning: &Issue, rows: &[usize]) -> bool {
     number.parse::<usize>().is_ok_and(|row| rows.contains(&row))
 }
 
-/// The validator warning about a long row: it is replaced by the firmware one ([`crate::format`]), which measures the row as
-/// the controller reads it (with the `\r` and without the `\n`; `qcm-config` counts both and treats as long a row the controller reads).
-const LONG_ROW_WARNING: &str = "The encoded CSV row exceeds the firmware line buffer.";
-/// The validator warning about a keyword the firmware skips: in mode 1 it is replaced by the firmware one,
-/// which also says what happens (the factory one, or another mode).
-const KEYWORD_WARNING: &str =
-    "The sheet keyword is accepted by the converter but skipped by firmware.";
-
-/// What the `qcm-config` validator says about `profile` that the import report shows: without the warnings about the
+/// What the validator says about `profile` that the import report shows: without the warnings about the
 /// advanced rows (reviewed separately), without what `format` (the [`crate::Editing::format_problems`]) already says
 /// with more precision, and without the long cells of an Infrared sheet ([`in_infrared_sheet`]).
+///
+/// What `format` says better:
+/// - a long row ([`IssueCode::RowTooLongForDevice`]), always: `format` measures the row as the controller reads it (with
+///   the `\r` and without the `\n`; the validator counts both and treats as long a row the controller reads);
+/// - a keyword the firmware skips ([`IssueCode::InexactSheetKeyword`]) on a cell where `format` already has a problem: in
+///   mode 1 it also says what happens (the factory profile, or another mode).
 pub(crate) fn validator_problems(profile: &ProfileFile, format: &[Problem]) -> Vec<Problem> {
     let rows = advanced_rows(profile);
-    let said = |i: &Issue| {
-        i.message == LONG_ROW_WARNING
-            || (i.message == KEYWORD_WARNING && format.iter().any(|p| p.cell == i.cell))
+    let said = |i: &Issue| match i.code {
+        IssueCode::RowTooLongForDevice => true,
+        IssueCode::InexactSheetKeyword => format.iter().any(|p| p.cell == i.cell),
+        _ => false,
     };
     profile
         .issues

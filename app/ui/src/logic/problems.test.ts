@@ -17,8 +17,6 @@ describe('the text of a profile problem comes from the catalog, by its code', ()
     const cases: [Problem, string][] = [
       [p({ code: 'filename_missing' }), 'Falta el nombre del fichero en la celda A2 de la primera hoja.'],
       [p({ code: 'unknown_output' }), 'Esta salida (columna A) no es ninguna de las que conoce el QuadStick.'],
-      [p({ code: 'unknown', message: 'Something new.', is_error: true }), 'Error en el perfil (Something new.)'],
-      [p({ code: 'unknown', message: 'Also new.' }), 'Aviso sobre el perfil (Also new.)'],
       [
         p({ code: 'mode1_channel', row: 4, channel: 'bluetooth' }),
         'El canal del modo 1 (celda C4) es «bluetooth», y el mando solo ejecuta el modo 1 por usb o both: con otro canal no usa este perfil y pone el de fábrica. Pon «usb» en esa celda del fichero del perfil.',
@@ -61,7 +59,6 @@ describe('the text of a profile problem comes from the catalog, by its code', ()
   it('in English, the English text: with no Spanish and different from that of `es`, with the data inside', () => {
     const cases: Problem[] = [
       p({ code: 'filename_missing' }),
-      p({ code: 'unknown', message: 'Something new.', is_error: true }),
       p({ code: 'mode1_channel', row: 4, channel: 'bluetooth' }),
       p({ code: 'mode1_read_as_other_sheet', row: 2, cell_text: 'Preferences Profile', opens: 'preferences', other_row: 9 }),
       p({ code: 'device_prefs_sheet_only', row: 7, cell_text: 'Preferences2', seen_as: 'mode' }),
@@ -75,13 +72,11 @@ describe('the text of a profile problem comes from the catalog, by its code', ()
       expect(text).not.toBe(problemText(es, problem))
       expect(text).not.toMatch(/undefined|null/)
     }
-    expect(problemText(en, cases[2])).toBe(
+    expect(problemText(en, cases[1])).toBe(
       'The channel of mode 1 (cell C4) is “bluetooth”, and the controller only runs mode 1 on usb or both: with another channel it doesn’t use this profile and runs the factory one. Put “usb” in that cell of the profile file.',
     )
-    expect(problemText(en, cases[3])).toContain('the controller runs the sheet on row 9')
-    expect(problemText(en, cases[6])).toContain('(2 preferences)')
-    // The validator's original message, in English, goes in parentheses.
-    expect(problemText(en, cases[1])).toBe('Error in the profile (Something new.)')
+    expect(problemText(en, cases[2])).toContain('the controller runs the sheet on row 9')
+    expect(problemText(en, cases[5])).toContain('(2 preferences)')
   })
 
   it('the mode numbering error names the row, the mode and the cell to check, on each side', () => {
@@ -111,7 +106,7 @@ describe('the text of a profile problem comes from the catalog, by its code', ()
 
   it('each code of the catalog has its text in both languages', () => {
     expect(Object.keys(en.problems).sort()).toEqual(Object.keys(es.problems).sort())
-    // 50 of the validator, `unknown`, 12 of the controller format (`mode_numbering` the last) and 8 of the import.
-    expect(Object.keys(en.problems)).toHaveLength(50 + 1 + 12 + 8)
+    // 50 of the validator, 12 of the controller format (`mode_numbering` the last) and 8 of the import.
+    expect(Object.keys(en.problems)).toHaveLength(50 + 12 + 8)
   })
 })

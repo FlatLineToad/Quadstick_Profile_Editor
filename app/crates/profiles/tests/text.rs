@@ -3,7 +3,7 @@ mod common;
 use common::{PROFILE, excel_es};
 use profiles::{ProfileError, name_for_controller, normalize};
 use protocol::valid_name;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 #[test]
 fn loads_csv_from_spanish_excel() {
@@ -66,7 +66,7 @@ fn semicolon_respects_the_quotes() {
     let es =
         b"Profile Name;;\"a;b\"\r\nf.csv\r\nXBox;Function;usb\r\nA;normal;lip;;;;;;;;one, two\r\n";
     let text = normalize(es).unwrap();
-    let rows = qcm_config::parse_csv(&text);
+    let rows = sheetfile::parse_csv(&text);
     assert_eq!(rows[0], ["Profile Name", "", "a;b"]);
     assert_eq!(rows[3][10], "one, two");
 }

@@ -10,7 +10,7 @@ use common::{ALL_FITTED, PS_XBOX_PAIRS, WITH_PLAYSTATION};
 use games::Game;
 use profiles::{Editing, ProfileStore, RowReason, RowView, import_profile};
 use protocol::Capabilities;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 fn playstation_reason(xbox: &str) -> RowReason {
     RowReason::PlaystationOutput {
@@ -65,13 +65,20 @@ fn the_new_profile_comes_with_xbox_names_and_caption() {
                 assert!(ps == xbox || b.output != ps, "{} was left as {ps}", p.file);
             }
         }
-        // The template's notes are still where they were (column K).
-        assert!(p.text.contains("Share or Create"));
+        // The D-pad rows are there with no input: the user gives them one.
+        assert!(
+            pf.document.sheets[0]
+                .bindings
+                .iter()
+                .any(|b| b.output == "dpad_N" && b.inputs.is_empty()),
+            "{}",
+            p.text
+        );
     }
 }
 
 #[test]
-fn of_the_new_profile_the_controller_runs_all_19_rows_with_an_output() {
+fn of_the_new_profile_the_controller_runs_all_11_rows_with_an_output() {
     let (_t, mut a) = store();
     let p = a.create_standalone("New", None).unwrap();
     let e = Editing::new(&p.text, None).unwrap();
@@ -79,7 +86,7 @@ fn of_the_new_profile_the_controller_runs_all_19_rows_with_an_output() {
     assert_eq!(
         v.modes[0].rows.len(),
         39,
-        "23 inputs and 16 tube combinations, 3 of them from the template"
+        "23 inputs and 16 tube combinations"
     );
 
     let with_output: Vec<&RowView> = v.modes[0]
@@ -87,10 +94,9 @@ fn of_the_new_profile_the_controller_runs_all_19_rows_with_an_output() {
         .iter()
         .filter(|f| f.output.is_some())
         .collect();
-    assert_eq!(with_output.len(), 19);
-    // All editable and all run: the template's `touch` row (the PlayStation touchpad), which the controller does not do,
-    // is not carried over, and its gesture is free. The mode change (`increment_mode`, `decrement_mode`) it does run,
-    // though the editor does not assign it.
+    assert_eq!(with_output.len(), 11);
+    // All editable and all run: the template only has outputs this controller runs (no `touch`, the PlayStation
+    // touchpad). The mode change (`increment_mode`) it does run, though the editor does not assign it.
     assert!(with_output.iter().all(|f| f.editable && f.supported));
     assert!(!p.text.contains("touch,"), "{}", p.text);
     let left_soft_puff = v.modes[0]
@@ -101,48 +107,37 @@ fn of_the_new_profile_the_controller_runs_all_19_rows_with_an_output() {
     assert_eq!(left_soft_puff.output, None);
     assert!(v.findings.is_empty(), "{:?}", v.findings);
 
-    // The three two-tube combinations were also carried over: the controller runs them and they are editable.
-    let combinations: Vec<(&str, &str)> = v.modes[0]
-        .rows
-        .iter()
-        .filter(|f| f.output.is_some() && protocol::combination_sensors(&f.inputs[0]).is_some())
-        .map(|f| (f.inputs[0].as_str(), f.output.as_deref().unwrap()))
-        .collect();
-    assert_eq!(
-        combinations,
-        [
-            ("mp_left_center_sip", "left_stick"),
-            ("mp_right_center_sip", "right_stick"),
-            ("mp_right_center_puff", "Y"),
-        ]
-    );
+    // No two-tube combination comes assigned: they are free for the user.
     assert!(
         v.modes[0]
             .rows
             .iter()
-            .filter(|f| combinations.iter().any(|c| f.inputs == [c.0]))
-            .all(|f| f.editable && f.supported && f.reason.is_none())
+            .filter(|f| protocol::combination_sensors(&f.inputs[0]).is_some())
+            .all(|f| f.output.is_none() && f.editable && f.supported && f.reason.is_none())
     );
     assert!(v.modes[0].rows.iter().all(|f| f.editable));
 
-    // And the template's assignments are the ones the table says.
-    assert_eq!(
-        row_with_output(&v.modes[0].rows, "left_bumper").inputs,
-        ["mp_left_sip"]
-    );
-    assert_eq!(
-        row_with_output(&v.modes[0].rows, "B").inputs,
-        ["mp_center_puff"]
-    );
-    assert_eq!(row_with_output(&v.modes[0].rows, "A").inputs, ["lip"]);
-    assert_eq!(
-        row_with_output(&v.modes[0].rows, "back").inputs,
-        ["mp_left_sip_soft"]
-    );
-    assert_eq!(
-        row_with_output(&v.modes[0].rows, "guide").inputs,
-        ["mp_center_sip_soft"]
-    );
+    // And the template's assignments are those of the firmware's built-in profile (`FACTORY` in `qs_run.c`), with the
+    // side tube changing mode.
+    for (output, input) in [
+        ("A", "mp_center_puff_soft"),
+        ("B", "mp_center_puff"),
+        ("X", "mp_center_sip_soft"),
+        ("Y", "mp_center_sip"),
+        ("left_trigger", "mp_left_sip"),
+        ("right_trigger", "mp_left_puff"),
+        ("left_joy_left", "left"),
+        ("left_joy_right", "right"),
+        ("left_joy_up", "up"),
+        ("left_joy_down", "down"),
+        ("increment_mode", "right_sip"),
+    ] {
+        assert_eq!(
+            row_with_output(&v.modes[0].rows, output).inputs,
+            [input],
+            "{output}"
+        );
+    }
 }
 
 #[test]
@@ -155,7 +150,7 @@ fn import_converts_the_playstation_outputs_and_says_how_many() {
     let modes: Vec<_> = doc
         .sheets
         .iter()
-        .filter(|s| s.sheet_type == qcm_config::SheetType::ProfileName)
+        .filter(|s| s.sheet_type == sheetfile::SheetType::ProfileName)
         .collect();
     assert_eq!(modes.len(), 2);
     for sheet in &modes {

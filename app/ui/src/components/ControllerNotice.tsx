@@ -13,8 +13,9 @@ import type { ErrorCause } from '@/api/generated/ErrorCause'
 
 type NotReady = Exclude<ControllerState, { kind: 'connected' }>
 
-/** The original QuadStick's USB id, `16D0:092B`: its vendor is always `16D0`, the core only sends the product. */
-const usbId = (pid: number) => `16D0:${pid.toString(16).toUpperCase().padStart(4, '0')}`
+/** A USB id as `16D0:092B`: four hex digits each, upper case. */
+const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, '0')
+const usbId = (vid: number, pid: number) => `${hex4(vid)}:${hex4(pid)}`
 
 export function ControllerNotice() {
   const controller = useAppState((e) => e.controller)
@@ -78,7 +79,7 @@ function Content({ controller }: { controller: NotReady }) {
         {controller.kind === 'original_quadstick' && (
           <details className="basis-full text-xs">
             <summary className="w-fit">{t.technicalDetails}</summary>
-            <p className="mt-1 font-mono">{t.controllerNotice.usbDetails(usbId(controller.pid))}</p>
+            <p className="mt-1 font-mono">{t.controllerNotice.usbDetails(usbId(controller.vid, controller.pid))}</p>
           </details>
         )}
       </div>

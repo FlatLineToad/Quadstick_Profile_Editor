@@ -109,4 +109,4 @@ reason: RescueReason,
  * What the app can do with its firmware: the image it carries for this board. `newer` is measured against
  * `fw` (no valid B counts as older), but writing B again is offered whenever there is an image.
  */
-firmware: FirmwareStatus, } | { "kind": "bench_firmware" } | { "kind": "incompatible", proto: number, } | { "kind": "original_quadstick", pid: number, } | { "kind": "bootloader", board: string | null, } | { "kind": "updating", step: UpdateStep, } | { "kind": "error", cause: ErrorCause, };
+firmware: FirmwareStatus, } | { "kind": "bench_firmware" } | { "kind": "incompatible", proto: number, } | { "kind": "original_quadstick", vid: number, pid: number, } | { "kind": "bootloader", board: string | null, } | { "kind": "updating", step: UpdateStep, } | { "kind": "error", cause: ErrorCause, };

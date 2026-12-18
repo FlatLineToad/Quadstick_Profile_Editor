@@ -44,14 +44,6 @@ const ALLOWED: &[(&str, &str)] = &[
         "what the controller says in its log events (`ev: log`): not written by the app (D-10, D-11)",
     ),
     (
-        "ProblemCode.message",
-        "the same `code: unknown` as `Problem.message` (`ts-rs` exports the enum on its own too)",
-    ),
-    (
-        "Problem.message",
-        "`code: unknown`: the validator library's original English message, for an unknown one (phase 5 R2)",
-    ),
-    (
         "AdvancedReason.text",
         "what a cell of the profile says, as data: the screen quotes it inside its own sentence (the field was already called `text` when the sentence fields were `texto`)",
     ),

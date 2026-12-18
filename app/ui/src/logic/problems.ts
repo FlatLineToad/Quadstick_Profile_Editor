@@ -33,8 +33,6 @@ export function unreadableReasonText(t: Texts, m: UnreadableReason): string {
 export function problemText(t: Texts, p: Problem): string {
   const tp = t.problems
   switch (p.code) {
-    case 'unknown':
-      return tp.unknown(p.is_error, p.message)
     case 'row_too_long':
       return tp.row_too_long(p.row, p.max, p.length)
     case 'device_prefs_sheet_only':

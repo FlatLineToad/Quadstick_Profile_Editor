@@ -5,7 +5,8 @@
 //
 // What is seen of each button does not depend on colour alone:
 // - the line: solid with a gesture, dashed unassigned, green and thick if it is being sent;
-// - the label: «Central ▲ Soplo fuerte» (the tube and the strength written out); solid fill = hard, tint = soft;
+// - the label: «Central ▲ Soplo fuerte» (the tube and the strength written out); solid fill = hard, tint = soft; below it,
+//   the behaviour when it is not the normal one («Conmutar»), in words;
 // - selected: the button filled (only a ring on those with a letter or a symbol, so as not to hide it) and a ring around its label.
 //
 // Which controller: the Xbox one, the DualSense (PS5 profiles) or the Switch 2 Pro (Switch profiles), each with its photo,
@@ -84,13 +85,17 @@ function controlName(def: ControlDef, t: Texts, actions: ReadonlyMap<string, str
 }
 
 /**
- * The line under the pill: why it does nothing or, if it does, that it follows the pressure; and, in the sticks and the
- * d-pad, what that direction does in the game.
+ * The line under the pill: why it does nothing or, if it does, that it follows the pressure; before that, the behaviour
+ * when it is not the normal one («Conmutar»); and, in the sticks and the d-pad, what that direction does in the game, first.
+ * The three are joined the same way (`actionBelow`): «correr · Conmutar · proporcional». The layout measures this line
+ * (`map-geometry.ts`), so the label grows or wraps for it.
  */
 function extraText(p: MapPill, t: Texts, action: string | undefined): string | null {
   const note =
     p.off === 'not_fitted' ? t.xboxController.notMounted : p.off === 'does_not_run' ? t.xboxController.doesNotRun : p.proportional ? t.xboxController.proportional : null
-  return action ? t.xboxController.actionBelow(action, note) : note
+  const behavior = p.behavior === null ? null : (t.functions.short[p.behavior] ?? null)
+  const after = behavior ? t.xboxController.actionBelow(behavior, note) : note
+  return action ? t.xboxController.actionBelow(action, after) : after
 }
 
 /** What each output does in the game in the mode, from its rows (the first one that says it). */

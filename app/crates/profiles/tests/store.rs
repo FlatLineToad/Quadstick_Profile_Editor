@@ -7,7 +7,7 @@ use common::{PROFILE, excel_es};
 use games::Game;
 use profiles::{ProfileError, ProfileOnDisk, ProfileStore};
 use protocol::{same_name, valid_name};
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 fn game(appid: u32, name: &str) -> Game {
     Game {
@@ -232,7 +232,7 @@ fn create_for_game_creates_a_valid_profile_and_indexes_it() {
     assert!(
         pf.issues
             .iter()
-            .all(|i| i.severity != qcm_config::Severity::Error),
+            .all(|i| i.severity != sheetfile::Severity::Error),
         "{:?}",
         pf.issues
     );

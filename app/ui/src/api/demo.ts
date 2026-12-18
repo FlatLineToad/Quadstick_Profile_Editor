@@ -982,7 +982,7 @@ class Demo implements Api, DemoControl {
       case 'incompatible':
         return { kind, proto: 2 }
       case 'original_quadstick':
-        return { kind, pid: 0x092b }
+        return { kind, vid: 0x16d0, pid: 0x092b }
       case 'bootloader':
         return { kind, board: 'rev04b' }
       case 'rescue':

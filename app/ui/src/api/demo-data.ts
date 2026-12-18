@@ -254,7 +254,8 @@ export const GAMES: DemoGame[] = [
   },
 ]
 
-/** The twenty-one v1 preferences with their values and ranges from `preferences.json`. */
+/** The twenty-one v1 preferences with their values and ranges, as the demo shows them (the app takes them from the
+ *  catalogue, `sheetfile`'s `settings.json`). */
 export const PREFS: { name: string; value: number; min: number; max: number; unit: string }[] = [
   { name: 'sip_puff_threshold_soft', value: 8, min: 5, max: 100, unit: 'percent' },
   { name: 'sip_puff_threshold', value: 40, min: 10, max: 100, unit: 'percent' },

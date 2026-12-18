@@ -13,7 +13,7 @@
 //! This part only knows about rows: which one is reached, how it is set and how it is removed. Who wins and what is
 //! checked (the order of the thresholds) belongs to [`crate::Editing`].
 
-use qcm_config::{ProfileFile, SheetType};
+use sheetfile::{ProfileFile, SheetType};
 
 use crate::advanced::{
     AdvancedReason, AdvancedRow, RowField, first_preferences_sheet, preferences_sheet,
@@ -27,7 +27,7 @@ const FIRMWARE_MAX_CELL: usize = 63;
 
 /// A cell as the firmware sees it (`split` and `trim` in `qs_csv.c`): its first 63 characters with the spaces and
 /// tabs at the ends stripped, and nothing more. It does **not** strip the non-breaking space nor the Unicode
-/// spaces that `str::trim` does strip (and the `qcm-config` reader): a value ending in one is ignored by the
+/// spaces that `str::trim` does strip (and the `sheetfile` reader): a value ending in one is ignored by the
 /// firmware, and the app cannot take it as good.
 pub(crate) fn firmware_cell(cell: &str) -> String {
     let bytes = cell.as_bytes();
@@ -104,7 +104,7 @@ pub(crate) fn bad_row_in(profile_file: &ProfileFile, def: &Def) -> Option<String
 /// Sets **as they are sent** the name and value cells of the rows of the 12 preferences in the `Preferences` sheets
 /// of `profile` that the firmware would read differently in the text sent to it.
 ///
-/// The app's writer (`to_csv_text` in `qcm-config`, the same text for the controller and for disk) strips from
+/// The app's writer (`to_csv_text` in `sheetfile`, the same text for the controller and for disk) strips from
 /// columns A to J all the Unicode whitespace at the edges and joins a cell with line breaks into one line. So a
 /// U+00A0 at the end of `40` never reaches the controller: the firmware reads `40`. Reading the raw cell would show a bad row that the
 /// controller does apply, and the view would not notice even on save. This is what import already does (it returns the text written

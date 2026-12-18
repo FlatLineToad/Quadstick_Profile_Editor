@@ -22,7 +22,7 @@ const CAPABILITIES_V1: &str = include_str!("../../../protocol/capabilities_v1.js
 pub const MODE_CHANGE_OUTPUTS: [&str; 2] = ["increment_mode", "decrement_mode"];
 
 /// Inputs, outputs and functions executed by a protocol version, with the names from the
-/// `qcm-config` catalogue.
+/// `sheetfile` catalogue.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Capabilities {
     pub version: u32,

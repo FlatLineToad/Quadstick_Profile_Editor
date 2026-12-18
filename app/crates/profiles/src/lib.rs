@@ -1,8 +1,8 @@
 //! The controller's profiles on the PC: the profiles folder, import and export, and the editing
 //! model.
 //!
-//! A profile is a QuadStick CSV (read and written with `qcm-config`, copied into
-//! `app/vendor/qcm-config`). This crate uses no network and looks up no system folders: whoever
+//! A profile is a QuadStick CSV (read and written with `sheetfile`, our own crate in
+//! `app/crates/sheetfile`). This crate uses no network and looks up no system folders: whoever
 //! uses it supplies the root of the profiles and that of the backups.
 //!
 //! - [`ProfileStore`]: one CSV per profile in the profiles folder, the index of the profiles (`index.json`: each one's
@@ -64,13 +64,13 @@ pub use prefs::{
     with_pref_value,
 };
 pub use problems::{OpenedSheet, PrefsReason, Problem, ProblemCode, SeenAs};
-pub use qcm_config::Issue;
 pub use reasons::{
     ActionReason, FunctionReason, GridReason, ModeReason, NoteReason, OrderReason, PrefsChain,
     ProfileDataReason, SettingReason, UnreadableReason,
 };
 pub use review::{Finding, FindingCode, Severity};
 pub use sheet::{GridOp, SheetKind, SheetRow, SheetView, SheetVocabulary, VocabWord};
+pub use sheetfile::Issue;
 pub use slots::{
     DEFAULT_COLOR, DEFAULT_HOLD_MS, GestureDirection, HOLD_MAX_MS, HOLD_MIN_MS, N_SLOTS,
     SLOT_COLOR, Slot, Slots, SlotsError, SlotsNotice,

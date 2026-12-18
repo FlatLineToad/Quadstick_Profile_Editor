@@ -26,6 +26,7 @@
 //! `error`, `connector` and `demo_signal`.
 
 mod advanced;
+mod clock;
 mod connector;
 mod controller;
 mod controller_log;

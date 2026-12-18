@@ -6,7 +6,7 @@ mod common;
 use common::ALL_FITTED;
 use profiles::{Editing, GridReason, ProfileError, ProfileView, RowView};
 use protocol::Capabilities;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 /// One gesture on three rows (4, 5 and 6) and the lip on row 7.
 const TWICE: &str = "Profile Name,,Two\nt.csv\nXBox Outputs,Function,usb\n\

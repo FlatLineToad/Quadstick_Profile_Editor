@@ -35,7 +35,7 @@ impl Core {
         let _ = writeln!(
             s,
             "Date: {} (local time)",
-            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+            crate::clock::date_time(crate::clock::local_now())
         );
         let _ = writeln!(
             s,
@@ -61,9 +61,9 @@ impl Core {
             ControllerState::Incompatible { proto } => {
                 format!("speaks another protocol version ({proto})")
             }
-            ControllerState::OriginalQuadStick { pid } => {
+            ControllerState::OriginalQuadStick { vid, pid } => {
                 format!(
-                    "an original QuadStick (USB 16D0:{pid:04X}): this app does not configure it"
+                    "an original QuadStick (USB {vid:04X}:{pid:04X}): this app does not configure it"
                 )
             }
             ControllerState::Bootloader { board } => format!(

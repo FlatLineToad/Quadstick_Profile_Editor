@@ -28,7 +28,8 @@ const p = (name: string, value: number, min = 0, max = 100, unit = 'percent'): P
   modes: [],
 })
 
-/** The twelve v1 preferences with the values and ranges of `preferences.json`. */
+/** The twelve v1 preferences with their factory values and some ranges, as test data (the app takes them from the
+ *  catalogue, `sheetfile`'s `settings.json`). */
 const FACTORY: PrefView[] = [
   p('sip_puff_threshold_soft', 8, 5),
   p('sip_puff_threshold', 40, 10),

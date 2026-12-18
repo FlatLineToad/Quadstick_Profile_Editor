@@ -112,6 +112,39 @@ describe('the mouthpiece view', () => {
     expect(rowOf('up').textContent).not.toMatch(/\(/)
   })
 
+  it('a row whose behaviour is not «normal» says it after the button, and its name carries it; a normal one shows nothing new', async () => {
+    const app = await editor()
+    await app.user.click(toggle(es.deviceView.mouthpiece))
+    const s = app.store.getState()
+    const [r] = rowsOf(s.view!.modes[0].rows, 'mp_center_puff')
+    await s.setFunctionAt(1, r.row!, 'mp_center_puff', 'toggle')
+    await waitFor(() => expect(rowOf('mp_center_puff')).toHaveTextContent(`A (jump) · ${es.functions.short.toggle}`))
+    // The row is a button: what a screen reader hears carries it too.
+    expect(rowOf('mp_center_puff')).toHaveAccessibleName(new RegExp(es.functions.short.toggle))
+    // The demo profile has other behaviours too (a «force_off»); every gesture whose rows are all normal shows none.
+    const view = app.store.getState().view!.modes[0].rows
+    const normal = [...document.querySelectorAll<HTMLElement>('button[data-input]')].filter((b) =>
+      rowsOf(view, b.dataset.input!).every((x) => x.function === 'normal'),
+    )
+    expect(normal.length).toBeGreaterThan(5)
+    for (const b of normal) expect(b.querySelector('[data-behavior]'), b.dataset.input).toBeNull()
+  })
+
+  it('with several outputs, the behaviour shows when they all share it', async () => {
+    const app = await editor()
+    await app.user.click(toggle(es.deviceView.mouthpiece))
+    // A second output for the centre tube's hard puff, then the same behaviour for both.
+    await app.store.getState().addOutput(1, 'mp_center_puff', 'B')
+    await waitFor(() => expect(rowOf('mp_center_puff')).toHaveTextContent('A · B'))
+    const rows = () => rowsOf(app.store.getState().view!.modes[0].rows, 'mp_center_puff')
+    await app.store.getState().setFunctionAt(1, rows()[0].row!, 'mp_center_puff', 'pulse')
+    // Only one of the two: which one it is, the panel says; the line does not guess.
+    await waitFor(() => expect(rows()[0].function).toBe('pulse'))
+    expect(rowOf('mp_center_puff').querySelector('[data-behavior]')).toBeNull()
+    await app.store.getState().setFunctionAt(1, rows()[1].row!, 'mp_center_puff', 'pulse')
+    await waitFor(() => expect(rowOf('mp_center_puff')).toHaveTextContent(`A · B · ${es.functions.short.pulse}`))
+  })
+
   it('the panel of a part writes what each button does in the game; the card and the Xbox map show it', async () => {
     const { user } = await editor()
     await user.click(toggle(es.deviceView.mouthpiece))

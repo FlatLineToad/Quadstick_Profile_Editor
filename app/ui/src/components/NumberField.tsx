@@ -89,6 +89,8 @@ export interface NumberFieldProps {
    * with `describedBy`): the field is marked as invalid until a value is applied, as with its own errors.
    */
   invalid?: boolean
+  /** Off: nothing can be typed or stepped (the control it belongs to is off). */
+  disabled?: boolean
   className?: string
 }
 
@@ -112,6 +114,7 @@ export function NumberField({
   separateError,
   steppers,
   invalid = false,
+  disabled = false,
   className,
 }: NumberFieldProps) {
   const t = useTexts()
@@ -361,7 +364,7 @@ export function NumberField({
       size={compact ? 'icon-sm' : 'icon'}
       tabIndex={-1}
       aria-label={direction === 1 ? t.field.raise(steppers ?? '') : t.field.lower(steppers ?? '')}
-      disabled={direction === 1 ? shown >= max : shown <= min}
+      disabled={disabled || (direction === 1 ? shown >= max : shown <= min)}
       // The focus stays where it was (in the field, if it was there): the click only moves the number.
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => move(direction)}
@@ -378,6 +381,7 @@ export function NumberField({
       autoComplete="off"
       spellCheck={false}
       value={text}
+      disabled={disabled}
       aria-label={compact ? (accessibleName ?? label) : accessibleName}
       aria-describedby={describedByIds}
       aria-invalid={error || invalid ? true : undefined}

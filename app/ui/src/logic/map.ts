@@ -7,6 +7,7 @@ import type { Pad } from '@/api/generated/Pad'
 import { texts } from '@/i18n/state'
 import { inputOf, inputGroup, rowReasonText, COMBINATIONS, TUBES } from './labels'
 import { AXES, shortGesture, activeOutput } from './controller'
+import { defOf } from './behaviors'
 
 export type SensorPS = 1 | 2 | 3 | 4
 
@@ -68,6 +69,14 @@ function offReasonOf(row: RowView): OffReason | null {
   return row.available ? null : 'not_fitted'
 }
 
+/**
+ * The behaviour of a row worth showing on a drawing (its `Function` column): the function's name when it is one the
+ * controller knows other than `normal`; `null` otherwise, so a plain row shows nothing more than before.
+ */
+export function shownBehavior(row: RowView): string | null {
+  return row.function !== 'normal' && defOf(row.function) ? row.function : null
+}
+
 export interface MapPill {
   output: string
   /** The label text: «Central ▲ Soplo fuerte», with the part in front on a stick and «+N» if there are more gestures. */
@@ -78,6 +87,8 @@ export interface MapPill {
   proportional: boolean
   /** The gesture does nothing on this controller: it is painted off (without the sensor colour) and the reason is given. */
   off: OffReason | null
+  /** The behaviour of the first gesture (`shownBehavior`): written under the pill, `null` for `normal`. */
+  behavior: string | null
 }
 
 /**
@@ -98,15 +109,21 @@ export function outputPill(output: string, gestures: readonly RowView[], withPar
     level: g.level,
     proportional: isProportional(g.input, output),
     off: offReasonOf(gestures[0]),
+    behavior: shownBehavior(gestures[0]),
   }
 }
 
-/** What a screen reader hears for a button's gesture: the usual name (which already says the tube), whether it is proportional and how many more. */
+/**
+ * What a screen reader hears for a button's gesture: the usual name (which already says the tube), its behaviour if it is
+ * not the normal one, whether it is proportional and how many more.
+ */
 export function accessibleText(output: string, gestures: readonly RowView[]): string | null {
   if (gestures.length === 0) return null
   const g = inputGesture(inputOf(gestures[0]))
   const t = texts()
   const parts = [shortGesture(g.input)]
+  const behavior = shownBehavior(gestures[0])
+  if (behavior) parts.push(t.functions.short[behavior])
   if (isProportional(g.input, output)) parts.push(t.xboxController.proportional)
   const off = offReasonOf(gestures[0])
   if (off === 'not_fitted') parts.push(t.xboxController.notMounted)

@@ -10,7 +10,7 @@ use profiles::{
     ProblemCode, ProfileError, export_profile, import_profile,
 };
 use protocol::Capabilities;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 use tempfile::TempDir;
 
 const HEADER: &str = "Preferences\n\nPreference,Value,Units,Description\n";
@@ -423,10 +423,10 @@ fn the_order_is_checked_on_the_effective_values_of_this_profile() {
         .unwrap();
     e.set_pref("sip_puff_threshold_soft", 39, PrefScope::Game)
         .unwrap();
-    // Raising the controller's hard threshold below this game's soft one is not allowed, even if this game's hard threshold
-    // covers it: prefs.csv has to be valid on its own.
+    // Lowering the controller's hard threshold below the controller's soft one (8) is not allowed, even if this game's own
+    // hard threshold covers this game: prefs.csv has to be valid on its own.
     let r = e.set_pref("sip_puff_threshold", 5, PrefScope::Controller);
-    assert!(matches!(r, Err(ProfileError::OutOfRange { .. })), "{r:?}");
+    assert!(matches!(r, Err(ProfileError::Order(_))), "{r:?}");
     // A controller change that moves this profile's effective value and leaves it badly ordered is not allowed either.
     let mut e = editing(&with_sheet("sip_puff_threshold_soft,30,percent,\n"));
     let r = e.set_pref("sip_puff_threshold", 31, PrefScope::Controller);
@@ -578,7 +578,7 @@ fn export_keeps_the_sensitivity_rows_in_csv_and_in_excel() {
 #[test]
 fn a_cell_is_read_as_the_firmware_reads_what_it_is_sent() {
     // `qs_csv.c` trims ' ' and '\t' (and `strtol` skips leading whitespace); nothing more. But what it reads is
-    // the text that is **sent** to it, and the app's writer (`to_csv_text` from `qcm-config`) removes from columns A to J
+    // the text that is **sent** to it, and the app's writer (`to_csv_text` from `sheetfile`) removes from columns A to J
     // all the Unicode whitespace at the edges: a U+00A0 in the file never reaches the controller.
     let value = |cell: &str| {
         let e = editing(&with_sheet(&format!(
@@ -1246,7 +1246,7 @@ fn after_saving_the_controller_already_has_prefs_csv_even_if_a_value_is_edited_a
 
 #[test]
 fn a_negative_value_is_not_read_as_positive() {
-    // `strtol` respects the sign: -5 is outside the 0-20 range of the dead zone, it is not a 5.
+    // `strtol` respects the sign: -5 is outside the 0-100 range of the dead zone, it is not a 5.
     let e = editing(&with_sheet("joystick_deflection_minimum,-5,,\n"));
     let p = pref(&e, "joystick_deflection_minimum");
     assert_eq!((p.value, p.origin), (8, PrefOrigin::Factory));

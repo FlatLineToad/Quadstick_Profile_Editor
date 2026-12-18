@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FACTORY_THRESHOLDS } from './prefs'
 
-const CATALOG = resolve(__dirname, '../../../vendor/qcm-config/data/preferences.json')
+const CATALOG = resolve(__dirname, '../../../crates/sheetfile/data/settings.json')
 
 describe('factory thresholds of the UI', () => {
   it('match the default values of the preferences catalog', () => {

@@ -10,7 +10,7 @@ use profiles::{
     sheet,
 };
 use protocol::Capabilities;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 /// One gesture on three rows (4, 5 and 6) and the lip on row 7 (the same as in `editing_rows.rs`).
 const TWICE: &str = "Profile Name,,Two\nt.csv\nXBox Outputs,Function,usb\n\
@@ -412,9 +412,9 @@ fn a_row_inserted_after_the_blank_line_that_ends_a_mode_goes_before_it() {
         [(5, "A"), (6, "B"), (7, "left_trigger"), (8, "X")]
     );
     assert!(
-        !pf.issues.iter().any(|i| i
-            .message
-            .contains("after the blank line that ends the mode")),
+        !pf.issues
+            .iter()
+            .any(|i| i.code == sheetfile::IssueCode::RowAfterModeEnd),
         "{:?}",
         pf.issues
     );

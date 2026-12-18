@@ -57,7 +57,7 @@ impl Log {
     /// Records an entry with the current time and returns it.
     pub(crate) fn record(&mut self, level: Level, text: String) -> LogEntry {
         let e = LogEntry {
-            time: chrono::Local::now().format("%H:%M:%S").to_string(),
+            time: crate::clock::hms(crate::clock::local_now()),
             level: level.as_text().to_owned(),
             text,
         };

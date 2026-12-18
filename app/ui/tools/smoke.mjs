@@ -127,7 +127,7 @@ const timings = []
 
 /** The files of the import and export test. */
 const DIALOGS_FOLDER = () => join(ARGS.captures, 'dialogs')
-/** Real public QuadStick profiles (outside git: see app/vendor/qcm-config/ORIGIN.md). */
+/** Real public QuadStick profiles: a third-party corpus, kept outside git in `%LOCALAPPDATA%\quad-build\perfiles-terceros`. */
 const THIRD_PARTY = join(process.env.LOCALAPPDATA ?? '', 'quad-build', 'perfiles-terceros', 'tests', 'QuadStick.Format.Tests', 'corpus')
 
 // ---------------------------------------------------------------------------- results
@@ -1040,8 +1040,7 @@ async function simulatedTest(u) {
     JSON.stringify(xboxHeader),
   )
 
-  // --- a gesture for a button. The new profile's template leaves the D-pad free (its Y is the right + center hard puff,
-  // a tube combination the editor shows since 2026-12-03).
+  // --- a gesture for a button. The new profile's template leaves the D-pad without a gesture.
   await click(drawingOutput, FREE_BUTTON)
   await until(() => document.body.innerText.includes('Ningún gesto activa este botón todavía.'))
   await click(button, 'Elegir un gesto')
@@ -5810,12 +5809,12 @@ async function modesTest() {
 
 /**
  * The review of the open profile, in the real window and with the real core (`--only review`):
- * - the counter next to the name of a new game's profile, at zero: the QuadStick template (`default-template.csv`) is
- *   carried over without its `touch` row, an output our controller does not have (the owner, 2026-12-11);
- * - adding an empty mode: mode 1 of the template changes mode (`increment_mode` / `decrement_mode` on the side tube),
+ * - the counter next to the name of a new game's profile, at zero: the template (`sheetfile`'s `template.csv`) only has
+ *   outputs our controller runs;
+ * - adding an empty mode: mode 1 of the template changes mode (`increment_mode` on the side tube's sip),
  *   so mode 2 is reachable but has no way out (`mode_no_exit`): one serious finding, on mode 2;
  * - «Ir» on that finding, from mode 1: mode 2 is chosen and the focus goes to its drawing's title (a mode finding has no gesture);
- * - «+ Otra salida» on a gesture of mode 1 (the left hard sip, which does LB): two rows with one gesture (`gesture_twice`), a note;
+ * - «+ Otra salida» on a gesture of mode 1 (the left hard sip, which does LT): two rows with one gesture (`gesture_twice`), a note;
  * - «Ir» on that note (a gesture's finding): with the mouthpiece drawing it opens the panel of the left tube, with the focus on
  *   it; with the Xbox drawing, the panel of the gesture's button;
  * - a note on a gesture's row (the «Nota» field of the button's panel), saving (the notice says how many serious findings
@@ -5829,7 +5828,7 @@ async function reviewTest() {
   const MODE = 'Revisión'
   // The findings as the panel writes them (the row is that of the file, with its header).
   const NO_EXIT = { severity: es.review.serious, where: es.review.inMode(2), what: es.findings.mode_no_exit.what }
-  // The gesture given a second output, and that output (the template has it on LB).
+  // The gesture given a second output, and that output (the template has the gesture on LT).
   const GESTURE = es.inputs.mp_left_sip
   const SECOND = 'RB'
   const same = (a, b) => a.severity === b.severity && a.where === b.where && a.what === b.what
@@ -5895,14 +5894,14 @@ async function reviewTest() {
     const u = ctx.util
     const { click, button, until, inPage } = u
 
-    // --- a new game's profile, made from the QuadStick template without its `touch` row: nothing to review
+    // --- a new game's profile, made from the template: nothing to review
     await openGame(u)
     const before = await counter(u)
     await openPanel(u)
     const baseline = await panelFindings(u)
     info(`review of the new profile: ${before} — ${JSON.stringify(baseline)}`)
     check(
-      "a new game's profile opens with «Revisión: sin avisos» and an empty panel (the template's `touch` row, which the controller does not run, is not carried over)",
+      "a new game's profile opens with «Revisión: sin avisos» and an empty panel (the template only has outputs the controller runs)",
       before === es.review.none && baseline.length === 0,
       `${before} — ${JSON.stringify(baseline)}`,
     )
@@ -5958,7 +5957,7 @@ async function reviewTest() {
     const both = await panelFindings(u)
     info(`review with a second output: ${twice} — ${JSON.stringify(both)}`)
     check(
-      `«+ Otra salida» with ${SECOND} on «${GESTURE}» (it does LB) takes the counter to «Revisión: 2 avisos», and the new one is a note on mode 1: the gesture is in two rows`,
+      `«+ Otra salida» with ${SECOND} on «${GESTURE}» (it does LT) takes the counter to «Revisión: 2 avisos», and the new one is a note on mode 1: the gesture is in two rows`,
       twice === es.review.count(2) &&
         both.length === 2 &&
         same(both[0], NO_EXIT) &&

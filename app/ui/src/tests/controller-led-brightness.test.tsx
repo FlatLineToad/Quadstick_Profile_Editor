@@ -30,6 +30,13 @@ const raise = es.sensitivity.raise(c.ledBrightness.toLocaleLowerCase('es'))
 /** The «Calibrate» card. */
 const calibrateCard = () => screen.getByRole('heading', { level: 2, name: c.calibrationTitle }).closest('section')!
 const slider = () => within(calibrateCard()).getByRole('slider', { name: c.ledBrightness })
+/** The field to type the number in, next to the slider. */
+const field = () => within(calibrateCard()).getByRole('textbox', { name: es.sensitivity.valueAria(c.ledBrightness) })
+/** Types `text` in the field and presses Enter. */
+const type = (text: string) => {
+  fireEvent.change(field(), { target: { value: text } })
+  fireEvent.keyDown(field(), { key: 'Enter' })
+}
 
 /** The whole app over the demo, on «Controller». */
 async function onController(before?: Parameters<typeof mountApp>[1]) {
@@ -86,7 +93,9 @@ describe('Controller: the LED brightness', () => {
     // The value is the controller's `led_brightness.value`, with its unit.
     expect(led).toHaveValue('40')
     expect(led).toHaveAttribute('aria-valuetext', `40${PCT}`)
-    expect(within(card).getByText(`40${PCT}`)).toBeInTheDocument()
+    // The number is in the field next to it, to read it and to type it.
+    expect(field()).toHaveValue('40')
+    expect(field()).toBeEnabled()
     expect(led).toBeEnabled()
     // The help says where it is saved, and the screen reader reads it with the slider.
     const help = within(card).getByText(c.ledBrightnessHelp)
@@ -303,12 +312,36 @@ describe('Controller: the LED brightness', () => {
     expect(document.querySelector('[data-region="errors"]')).toHaveTextContent(es.errors.kind.under_test)
   })
 
+  it('typing a number shows it and saves it like the slider', async () => {
+    const { sent } = await withFakeTimers()
+    type('55')
+    await passes(700)
+    expect(sent.mock.calls.filter(([, save]) => !save).at(-1)).toEqual([55, false])
+    expect(sent.mock.calls.filter(([, save]) => save)).toEqual([[55, true]])
+    expect(slider()).toHaveValue('55')
+    expect(field()).toHaveValue('55')
+  })
+
+  it('a typed value that is not a number or is out of range sends nothing', async () => {
+    const { sent } = await withFakeTimers()
+    type('abc')
+    await passes(700)
+    expect(field()).toHaveAttribute('aria-invalid', 'true')
+    type('150')
+    await passes(700)
+    expect(sent.mock.calls).toEqual([])
+    expect(field()).toHaveAttribute('aria-invalid', 'true')
+    expect(within(calibrateCard()).getByRole('alert')).toHaveTextContent(es.field.outOfRange('0', '100', (PCT ?? '').trim()))
+    expect(slider()).toHaveValue('75')
+  })
+
   it('disabled_without_controller', async () => {
     const { demo } = await onController()
     act(() => demo.setState('searching'))
     await waitFor(() => expect(within(calibrateCard()).getByRole('button', { name: c.zero })).toBeDisabled())
     expect(within(calibrateCard()).getByRole('button', { name: c.calibrate })).toBeDisabled()
     expect(slider()).toBeDisabled()
+    expect(field()).toBeDisabled()
     expect(within(calibrateCard()).getByRole('button', { name: lower })).toBeDisabled()
     expect(within(calibrateCard()).getByRole('button', { name: raise })).toBeDisabled()
   })

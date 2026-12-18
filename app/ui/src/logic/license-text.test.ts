@@ -5,8 +5,8 @@ const words = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 describe('license texts as paragraphs that flow', () => {
   it('a paragraph ends at a blank line, and its line breaks become spaces', () => {
-    const text = 'MIT License\n\nCopyright (c) 2025 Brizly\n\nPermission is hereby granted,\nfree of charge, to any person\n'
-    expect(licenseParagraphs(text)).toEqual(['MIT License', 'Copyright (c) 2025 Brizly', 'Permission is hereby granted, free of charge, to any person'])
+    const text = 'MIT License\n\nCopyright (c) 2026 A. Author\n\nPermission is hereby granted,\nfree of charge, to any person\n'
+    expect(licenseParagraphs(text)).toEqual(['MIT License', 'Copyright (c) 2026 A. Author', 'Permission is hereby granted, free of charge, to any person'])
   })
 
   it('each list item is a paragraph, but a wrapped line that begins with «copyright notice» stays in its sentence', () => {

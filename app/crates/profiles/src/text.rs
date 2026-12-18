@@ -7,7 +7,7 @@ use std::path::Path;
 
 use encoding_rs::{Encoding, WINDOWS_1252};
 use protocol::{MAX_NAME, is_profile, valid_name};
-use qcm_config::{Grid, write_csv};
+use sheetfile::{Grid, write_csv};
 
 use crate::{Problem, ProblemCode, ProfileError};
 
@@ -18,7 +18,7 @@ pub(crate) const MAX_TEXT: usize = 1024 * 1024;
 /// Length of the part of the name that comes before `.csv`.
 const BASE_MAX: usize = MAX_NAME - ".csv".len();
 
-/// Turns the bytes of a profile into the text `qcm-config` understands: UTF-8 with commas.
+/// Turns the bytes of a profile into the text `sheetfile` understands: UTF-8 with commas.
 ///
 /// - Encoding: UTF-8 (with or without a BOM), UTF-16 with a BOM (Excel's "Unicode Text") or,
 ///   if the bytes are not UTF-8, Windows-1252, which is what Spanish-locale Excel writes.
@@ -143,7 +143,7 @@ fn uses_semicolon(text: &str) -> bool {
     dots > commas
 }
 
-/// The same as `qcm_config::parse_csv` (same state machine: `\r` outside quotes is
+/// The same as `sheetfile::parse_csv` (same state machine: `\r` outside quotes is
 /// ignored, only `\n` ends the row), but with another field separator.
 fn rows_with_separator(text: &str, separator: char) -> Grid {
     let mut rows = Grid::new();

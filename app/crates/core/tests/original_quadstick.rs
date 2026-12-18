@@ -15,7 +15,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 #[derive(Clone, Copy)]
 enum Plugged {
     Nothing,
-    Original(u16),
+    /// An original QuadStick, with its USB vendor and product ids.
+    Original(u16, u16),
     Ours,
 }
 
@@ -49,7 +50,7 @@ impl Connector for TestConnector {
     fn find(&mut self) -> SearchOutcome {
         match *lock(&self.plugged) {
             Plugged::Nothing => SearchOutcome::NoController,
-            Plugged::Original(pid) => SearchOutcome::OriginalQuadStick { pid },
+            Plugged::Original(vid, pid) => SearchOutcome::OriginalQuadStick { vid, pid },
             Plugged::Ours => SearchOutcome::Opened(Box::new(SimTransport::new(self.sim.clone()))),
         }
     }
@@ -73,9 +74,15 @@ fn states(notices: &[Notification]) -> Vec<ControllerState> {
 #[test]
 fn an_original_quadstick_is_reported_and_is_not_no_controller() {
     let dir = tempfile::tempdir().unwrap();
-    let mut n = core(dir.path(), TestConnector::new(Plugged::Original(0x092B)));
+    let mut n = core(
+        dir.path(),
+        TestConnector::new(Plugged::Original(0x16D0, 0x092B)),
+    );
     let notices = n.poll();
-    let original = ControllerState::OriginalQuadStick { pid: 0x092B };
+    let original = ControllerState::OriginalQuadStick {
+        vid: 0x16D0,
+        pid: 0x092B,
+    };
     assert_eq!(n.controller_state(), original);
     assert_eq!(states(&notices), std::slice::from_ref(&original));
     // Still plugged in: nothing new is announced.
@@ -86,7 +93,7 @@ fn an_original_quadstick_is_reported_and_is_not_no_controller() {
 #[test]
 fn unplugging_it_goes_back_to_searching_on_the_next_poll() {
     let dir = tempfile::tempdir().unwrap();
-    let c = TestConnector::new(Plugged::Original(0x092E));
+    let c = TestConnector::new(Plugged::Original(0x16D0, 0x092E));
     let mut n = core(dir.path(), c.clone());
     let _ = n.poll();
     c.plug(Plugged::Nothing);
@@ -96,7 +103,7 @@ fn unplugging_it_goes_back_to_searching_on_the_next_poll() {
 #[test]
 fn plugging_ours_after_it_connects_on_the_next_poll() {
     let dir = tempfile::tempdir().unwrap();
-    let c = TestConnector::new(Plugged::Original(0x092C));
+    let c = TestConnector::new(Plugged::Original(0x16D0, 0x092C));
     let mut n = core(dir.path(), c.clone());
     let _ = n.poll();
     c.plug(Plugged::Ours);
@@ -111,7 +118,10 @@ fn plugging_ours_after_it_connects_on_the_next_poll() {
 #[test]
 fn the_diagnostics_report_says_it_is_an_original_quadstick() {
     let dir = tempfile::tempdir().unwrap();
-    let mut n = core(dir.path(), TestConnector::new(Plugged::Original(0x092B)));
+    let mut n = core(
+        dir.path(),
+        TestConnector::new(Plugged::Original(0x16D0, 0x092B)),
+    );
     let _ = n.poll();
     let file = dir.path().join("diagnostics.txt");
     n.diagnostics(&file).unwrap();
@@ -119,6 +129,32 @@ fn the_diagnostics_report_says_it_is_an_original_quadstick() {
     assert!(
         text.contains(
             "State: an original QuadStick (USB 16D0:092B): this app does not configure it"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_older_device_shows_its_own_vendor_in_the_diagnostics_report() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut n = core(
+        dir.path(),
+        TestConnector::new(Plugged::Original(0x1FC9, 0x205B)),
+    );
+    let _ = n.poll();
+    assert_eq!(
+        n.controller_state(),
+        ControllerState::OriginalQuadStick {
+            vid: 0x1FC9,
+            pid: 0x205B,
+        }
+    );
+    let file = dir.path().join("diagnostics.txt");
+    n.diagnostics(&file).unwrap();
+    let text = std::fs::read_to_string(file).unwrap();
+    assert!(
+        text.contains(
+            "State: an original QuadStick (USB 1FC9:205B): this app does not configure it"
         ),
         "{text}"
     );

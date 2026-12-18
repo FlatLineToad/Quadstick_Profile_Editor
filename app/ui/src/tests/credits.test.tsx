@@ -1,9 +1,9 @@
-// «Créditos y licencias»: the app is free software, GPL-3.0-or-later (`app/LICENSE`, since 2026-12-11), and carries code of
-// the Quadstick Config Manager (`vendor/qcm-config/`, MIT, © 2025 Brizly) and some two hundred other libraries, Rust and
-// JavaScript, whose licenses ask for their notice in every copy, the .exe included. The sidebar opens a dialog with all of
-// them: first the app's own notice and license, then the original's `LICENSE` file, read whole when the interface is built, then the attribution of the d-pad icons of «Mando» (Mustofa Bayu, Noun Project), then the controller
-// firmware the .exe carries (GPL, with the notices of what it links) and then the notices of the other libraries. The
-// firmware part and the notices are what `tools/third-party-notices.mjs` writes into `src/generated/`.
+// «Créditos y licencias»: all the app's code is free software, GPL-3.0-or-later (`app/LICENSE`, since 2026-12-11), and it
+// carries some two hundred libraries, Rust and JavaScript, whose licenses ask for their notice in every copy, the .exe
+// included. The sidebar opens a dialog with all of them: first the statement that the app's code is all GPL-3.0-or-later,
+// then the app's own notice and license, then the attribution of the d-pad icons of «Mando» (Mustofa Bayu, Noun Project),
+// then the controller firmware the .exe carries (GPL, with the notices of what it links) and then the notices of the other
+// libraries. The firmware part and the notices are what `tools/third-party-notices.mjs` writes into `src/generated/`.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,7 +18,6 @@ afterEach(() => cleanup())
 
 // With file paths: in the jsdom environment, `URL` is jsdom's and `readFileSync` does not accept it.
 const HERE = dirname(fileURLToPath(import.meta.url))
-const LICENSE = readFileSync(join(HERE, '..', '..', '..', 'vendor', 'qcm-config', 'LICENSE'), 'utf8')
 const APP_LICENSE = readFileSync(join(HERE, '..', '..', '..', 'LICENSE'), 'utf8').replaceAll('\r\n', '\n')
 const TAURI = JSON.parse(readFileSync(join(HERE, '..', '..', '..', 'src-tauri', 'tauri.conf.json'), 'utf8')) as { productName: string; version: string }
 const NOTICES = JSON.parse(readFileSync(join(HERE, '..', 'generated', 'third-party-notices.json'), 'utf8')) as ThirdPartyNotices
@@ -60,8 +59,9 @@ describe('credits and licenses', () => {
 
   it('the dialog opens with the app’s own notice and license, in English: copyright, no warranty, and the GPL whole', async () => {
     const { dialog } = await openCredits()
-    // What the dialog is about, for a screen reader: the app's license.
-    expect(dialog).toHaveAccessibleDescription(es.credits.app)
+    // What the dialog is about, for a screen reader: all the app's code is GPL-3.0-or-later. Then what its license allows.
+    expect(dialog).toHaveAccessibleDescription(es.credits.statement)
+    expect(within(dialog).getByText(es.credits.app)).toBeInTheDocument()
     // The notice is the first text in English of the dialog: the copyright, the freedom to share it under the GPL and the
     // lack of warranty, what the GPL calls the appropriate legal notices.
     const notice = dialog.querySelector('[lang="en"]')!.textContent!
@@ -75,25 +75,13 @@ describe('credits and licenses', () => {
     expect([...details.querySelector('[lang="en"]')!.querySelectorAll('p')].map((p) => p.textContent)).toEqual(licenseParagraphs(APP_LICENSE))
   })
 
-  it('the copied license is the MIT one of Brizly (otherwise the test proves nothing)', () => {
-    expect(LICENSE).toMatch(/^MIT License/)
-    expect(LICENSE).toContain('Copyright (c) 2025 Brizly')
-  })
-
-  it('the sidebar button opens a dialog with the whole license of the Quadstick Config Manager, in English', async () => {
+  it('no code of another program is credited: the profile reader is the app’s own', async () => {
     const { dialog } = await openCredits()
-    expect(within(dialog).getByText(es.credits.qcm)).toBeInTheDocument()
-    expect(within(dialog).getByText('github.com/Bbrizly/Quadstick-Config-Manager')).toBeInTheDocument()
-    // The license goes whole and in English, whatever the language of the interface: it is a legal text. It is the first
-    // text in English after the app's license, a paragraph per paragraph of the file, which only loses the line breaks inside
-    // each one.
-    const license = [...dialog.querySelectorAll('[lang="en"]')].find((e) => e.textContent!.startsWith('MIT License'))!
-    const shown = [...license.querySelectorAll('p')].map((p) => p.textContent)
-    const paragraphs = LICENSE.trim().split(/\r?\n\s*\r?\n/).map((p) => p.replace(/\s+/g, ' ').trim())
-    expect(shown).toEqual(paragraphs)
-    // «MIT License», the copyright, the permission, its condition and the disclaimer.
-    expect(paragraphs).toHaveLength(5)
-    expect(shown.join(' ')).toBe(LICENSE.replace(/\s+/g, ' ').trim())
+    expect(dialog.textContent).not.toContain('Quadstick Config Manager')
+    expect(dialog.textContent).not.toContain('Brizly')
+    // Right after the app's license come the icons: nothing in between.
+    const appLicense = dialog.querySelector('details')!.closest('ul')!
+    expect(appLicense.nextElementSibling).toBe(within(dialog).getByRole('region', { name: es.credits.iconsTitle }))
   })
 
   it('the d-pad icons say whose they are, with the attribution they ask for, in English, and their pages', async () => {
@@ -196,9 +184,9 @@ describe('the generated notices', () => {
     }
   })
 
-  it('leave out this workspace and the original, which has its own notice above', () => {
+  it('leave out this workspace: its crates are the app’s own code', () => {
     const names = new Set(ALL.map((p) => p.split('@').slice(0, -1).join('@')))
-    for (const ours of ['configurator', 'app-core', 'games', 'link', 'profiles', 'protocol', 'simulator', 'qcm-config', 'configurator-ui']) {
+    for (const ours of ['configurator', 'app-core', 'games', 'link', 'profiles', 'sheetfile', 'protocol', 'simulator', 'configurator-ui']) {
       expect(names, ours).not.toContain(ours)
     }
   })

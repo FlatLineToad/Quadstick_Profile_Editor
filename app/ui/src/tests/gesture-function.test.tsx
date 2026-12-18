@@ -63,6 +63,19 @@ describe('the behavior of a gesture', () => {
     await waitFor(() => expect(params(panel)[0]).toHaveValue(''))
   })
 
+  it('choosing «Toggle» explains it and then warns not to toggle in the game and in the profile at once', async () => {
+    const { user } = await mountApp()
+    const panel = await yPanel(user)
+    expect(within(panel).queryByText(es.functions.toggleTwice)).toBeNull()
+    await user.selectOptions(within(panel).getByRole('combobox', { name: BEHAVIOR }), 'toggle')
+    const warning = await within(panel).findByText(es.functions.toggleTwice)
+    // The explanation first, the warning right after it.
+    expect(within(panel).getByText(es.functions.help.toggle).nextElementSibling).toBe(warning)
+    // Another behaviour does not carry it.
+    await user.selectOptions(within(panel).getByRole('combobox', { name: BEHAVIOR }), 'pulse')
+    await waitFor(() => expect(within(panel).queryByText(es.functions.toggleTwice)).toBeNull())
+  })
+
   it('going back to «Normal» removes the parameters', async () => {
     const { user } = await mountApp()
     const panel = await yPanel(user)

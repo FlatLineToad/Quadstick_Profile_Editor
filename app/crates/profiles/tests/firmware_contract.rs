@@ -627,7 +627,7 @@ fn what_the_app_supports_is_what_the_firmware_runs() {
 
 #[test]
 fn a_unicode_blank_at_the_edge_is_removed_on_save_and_the_controller_reads_the_clean_cell() {
-    // The app's reader (`qcm-config`) trims Unicode blanks at the edge of each cell and the saved text
+    // The app's reader (`sheetfile`) trims Unicode blanks at the edge of each cell and the saved text
     // no longer carries them: what the controller reads is `A,normal,mp_center_puff`, which it executes. The app says "accepted"
     // and that is true of that text (the test against the real firmware compares with the saved text, not with the
     // input one).

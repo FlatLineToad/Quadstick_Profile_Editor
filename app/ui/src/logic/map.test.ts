@@ -110,7 +110,14 @@ describe('the label of a button (the pill of the map)', () => {
       level: 'hard',
       proportional: false,
       off: null,
+      behavior: null,
     })
+  })
+  it('it carries the behaviour of its first gesture when it is a known one other than «normal»', () => {
+    expect(outputPill('A', [f('mp_center_puff', 'A', { function: 'toggle' })], false)?.behavior).toBe('toggle')
+    expect(outputPill('A', [f('mp_center_puff', 'A', { function: 'duty' }), f('lip', 'A', { function: 'toggle' })], false)?.behavior).toBe('duty')
+    expect(outputPill('A', [f('mp_center_puff', 'A'), f('lip', 'A', { function: 'toggle' })], false)?.behavior).toBeNull()
+    expect(outputPill('A', [f('mp_center_puff', 'A', { function: 'sideways' })], false)?.behavior).toBeNull()
   })
   it('on a stick or the D-pad it carries the part in front («↑», «Click»)', () => {
     expect(outputPill('left_joy_up', [f('up', 'left_joy_up')], true)?.text).toBe('↑ Joystick ↑')
@@ -174,6 +181,13 @@ describe('what a screen reader reads of the gesture of a button', () => {
     expect(accessibleText('left_trigger', [f('mp_right_puff', 'left_trigger'), f('lip', 'left_trigger'), f('up', 'left_trigger')])).toBe(
       'Soplo fuerte · derecho, proporcional, y 2 más',
     )
+  })
+  it('says the behaviour right after the gesture, when it is not the normal one', () => {
+    expect(accessibleText('A', [f('mp_center_puff', 'A', { function: 'toggle' })])).toBe('Soplo fuerte · central, Conmutar')
+    expect(accessibleText('right_trigger', [f('mp_left_puff', 'right_trigger', { function: 'repeat' }), f('lip', 'right_trigger')])).toBe(
+      'Soplo fuerte · izquierdo, Repetir, proporcional, y 1 más',
+    )
+    expect(accessibleText('A', [f('mp_center_puff', 'A', { function: 'normal' })])).toBe('Soplo fuerte · central')
   })
   it('with no gestures, nothing', () => {
     expect(accessibleText('A', [])).toBeNull()

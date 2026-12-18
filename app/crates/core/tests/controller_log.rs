@@ -104,10 +104,16 @@ fn now_s() -> i64 {
 /// The date the file gives an entry: the boot's last `CLOCK` plus the milliseconds between them, in UTC.
 fn date(clock_s: u32, clock_ms: u32, ms: u32) -> String {
     let at = i64::from(clock_s) * 1000 + i64::from(ms) - i64::from(clock_ms);
-    chrono::DateTime::from_timestamp_millis(at)
-        .unwrap()
-        .format("%Y-%m-%dT%H:%M:%SZ")
-        .to_string()
+    let t = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(at) * 1_000_000).unwrap();
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute(),
+        t.second()
+    )
 }
 
 fn writer(e: &LogEntry) -> &'static str {

@@ -102,29 +102,38 @@ pub fn find_controllers() -> Vec<FoundPort> {
     }
 }
 
-/// The USB vendor of the original QuadStick, `16D0` (the table of its USB identities is in `CLAUDE.md`).
-const QUADSTICK_VID: u16 = 0x16D0;
-/// Its own PIDs: mode 0 (`092B`), 2 (`092C`) and 6 (`092E`) of `enable_DS3_emulation`. In the modes that
-/// borrow the IDs of Sony, Microsoft, Nintendo or HORI it cannot be told apart from those controllers, and
-/// it is not looked for.
-const QUADSTICK_PIDS: [u16; 3] = [0x092B, 0x092C, 0x092E];
+/// The USB identities (`vid`, `pid`) that are the original QuadStick's own (the table of all of them is in
+/// `CLAUDE.md`). Under the vendor `16D0`: modes 0 (`092B`), 2 (`092C`) and 6 (`092E`) of `enable_DS3_emulation`,
+/// and `092D`, the one of modes 4 and 7 when the device sees it is plugged into a PC. And `1FC9:205B` (NXP's
+/// vendor), the one of older devices. In the modes that borrow the IDs of Sony, Microsoft, Nintendo or HORI it cannot
+/// be told apart from those controllers, and it is not looked for: HORI's `0F0D:0066` neither, a real HORI controller
+/// uses it too.
+const QUADSTICK_IDS: [(u16, u16); 5] = [
+    (0x16D0, 0x092B),
+    (0x16D0, 0x092C),
+    (0x16D0, 0x092D),
+    (0x16D0, 0x092E),
+    (0x1FC9, 0x205B),
+];
 
 /// An original QuadStick plugged in by USB. The app recognises it to say so, but does not configure it: it has no
 /// serial port and does not speak this protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OriginalQuadStick {
-    /// Its USB product id (the vendor is always `16D0`).
+    /// Its USB vendor id: `16D0`, or `1FC9` on older devices.
+    pub vid: u16,
+    /// Its USB product id.
     pub pid: u16,
 }
 
-/// Keeps the original QuadSticks among `(vid, pid)` pairs, sorted by PID.
+/// Keeps the original QuadSticks among `(vid, pid)` pairs, sorted by vendor and product.
 fn filter_original_quadsticks(devices: Vec<(u16, u16)>) -> Vec<OriginalQuadStick> {
     let mut found: Vec<OriginalQuadStick> = devices
         .into_iter()
-        .filter(|&(vid, pid)| vid == QUADSTICK_VID && QUADSTICK_PIDS.contains(&pid))
-        .map(|(_, pid)| OriginalQuadStick { pid })
+        .filter(|id| QUADSTICK_IDS.contains(id))
+        .map(|(vid, pid)| OriginalQuadStick { vid, pid })
         .collect();
-    found.sort_by_key(|q| q.pid);
+    found.sort_by_key(|q| (q.vid, q.pid));
     found
 }
 
@@ -277,19 +286,40 @@ mod tests {
     #[test]
     fn recognises_an_original_quadstick_by_its_vid_and_pid() {
         let r = filter_original_quadsticks(vec![
+            (0x1FC9, 0x205B), // an older device, under NXP's vendor
             (0x16D0, 0x092E),
-            (0x16D0, 0x092D), // the same VID, another PID: not one of its modes
+            (0x16D0, 0x092D), // modes 4 and 7 on a PC
+            (0x16D0, 0x092F), // the same VID, another PID: not one of its identities
             (USB_VID, USB_PID),
             (0x054C, 0x05C4), // a real DS4 (also mode 7 of the QuadStick): cannot be told apart
+            (0x0F0D, 0x0066), // HORI (also mode 4): a real HORI controller uses it too
+            (0x1FC9, 0x205C), // NXP's vendor, another PID
             (0x16D0, 0x092B),
             (0x16D0, 0x092C),
         ]);
         assert_eq!(
             r,
             [
-                OriginalQuadStick { pid: 0x092B },
-                OriginalQuadStick { pid: 0x092C },
-                OriginalQuadStick { pid: 0x092E },
+                OriginalQuadStick {
+                    vid: 0x16D0,
+                    pid: 0x092B
+                },
+                OriginalQuadStick {
+                    vid: 0x16D0,
+                    pid: 0x092C
+                },
+                OriginalQuadStick {
+                    vid: 0x16D0,
+                    pid: 0x092D
+                },
+                OriginalQuadStick {
+                    vid: 0x16D0,
+                    pid: 0x092E
+                },
+                OriginalQuadStick {
+                    vid: 0x1FC9,
+                    pid: 0x205B
+                },
             ]
         );
     }

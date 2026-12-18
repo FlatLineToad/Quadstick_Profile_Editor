@@ -40,8 +40,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use qcm_config::{Binding, ProfileFile, SheetType};
 use serde::{Deserialize, Serialize};
+use sheetfile::{Binding, ProfileFile, SheetType};
 
 use crate::prefs::MIN_SOFT_THRESHOLD;
 use crate::{OrderReason, ProfileError, SettingReason, UnreadableReason};
@@ -50,7 +50,7 @@ use crate::{OrderReason, ProfileError, SettingReason, UnreadableReason};
 /// hard < maximum) **of the advanced settings**: **1**. It is the firmware's 0.01 fraction gap
 /// (`SP_MIN_GAP` in `firmware/core/sippuff.c`, which `sp_cfg_valid` checks; `cfg_check` in
 /// `core/config.c` and `dir_cfg` in `core/qs_run.c` apply it). It is not the same rule as that of the
-/// preferences, [`PREFS_GAP`](crate::prefs), which is 2 because the `qcm-config` validator
+/// preferences, [`PREFS_GAP`](crate::prefs), which is 2 because the validator ([`sheetfile`])
 /// requires it.
 pub(crate) const FIRMWARE_GAP: f64 = 1.0;
 /// Tolerance when comparing decimals.
@@ -678,7 +678,7 @@ struct DirectionThresholds {
 #[cfg(test)]
 pub(crate) const PREF_RANGES: [(&str, i64, i64); 28] = [
     ("sip_puff_threshold_soft", 5, 100),
-    ("sip_puff_threshold", 10, 100),
+    ("sip_puff_threshold", 1, 100),
     ("sip_puff_maximum", 10, 100),
     ("sip_puff_delay_soft", 100, 3000),
     ("sip_threshold_soft", 0, 100),
@@ -687,22 +687,22 @@ pub(crate) const PREF_RANGES: [(&str, i64, i64); 28] = [
     ("puff_threshold_soft", 0, 100),
     ("puff_threshold", 0, 100),
     ("puff_maximum", 0, 100),
-    ("joystick_deflection_maximum", 10, 50),
-    ("joystick_deflection_minimum", 0, 20),
+    ("joystick_deflection_maximum", 10, 100),
+    ("joystick_deflection_minimum", 0, 100),
     ("deflection_multiplier_up", 1, 1000),
     ("deflection_multiplier_down", 1, 1000),
     ("deflection_multiplier_left", 1, 1000),
     ("deflection_multiplier_right", 1, 1000),
     ("joystick_D_Pad_inner", 10, 100),
     ("joystick_D_Pad_outer", 10, 100),
-    ("mouse_speed", 0, 250),
+    ("mouse_speed", 0, 1000),
     ("mouse_response_curve", 0, 2),
     ("joystick_dead_zone_shape", 0, 1),
     ("brightness", 0, 100),
     ("volume", 0, 100),
     ("digital_out_1", 0, 1),
     ("digital_out_2", 0, 1),
-    ("lip_position_minimum", 5, 100),
+    ("lip_position_minimum", 1, 100),
     ("lip_position_maximum", 5, 100),
     ("enable_swap_inputs", 0, 1),
 ];
@@ -1106,7 +1106,7 @@ fn is_in_advanced_namespace(key: &str) -> bool {
 }
 
 /// The rows (from 1) of a profile's `Preferences` sheets that are advanced settings: from this version's
-/// table or from the advanced namespace. The `qcm-config` validator does not know those names or their
+/// table or from the advanced namespace. The validator ([`sheetfile`]) does not know those names or their
 /// decimals, and those rows are not a problem of its.
 pub(crate) fn advanced_rows(profile: &ProfileFile) -> Vec<usize> {
     profile
@@ -1159,7 +1159,7 @@ impl AdvancedEditing {
         }
         let mut views: BTreeSet<&str> = BTreeSet::new();
         for b in rows {
-            // The value is taken from the grid, **raw**: `b.function` already comes trimmed with Unicode by `qcm-config`
+            // The value is taken from the grid, **raw**: `b.function` already comes trimmed with Unicode by `sheetfile`
             // and does not reveal a non-breaking space at the edge. Without the space and tab at the edges
             // (the only thing the firmware trims), "empty" means "no own value".
             let raw = b
@@ -1844,7 +1844,7 @@ fn looks_like_thousands(t: &str) -> bool {
         && groups[1..].iter().all(|g| g.len() == 3 && digits(g))
 }
 
-/// The space at a cell edge that `str::trim` (and the `qcm-config` reader) strip and the firmware does **not**:
+/// The space at a cell edge that `str::trim` (and the `sheetfile` reader) strip and the firmware does **not**:
 /// `qs_csv.c` trims from each cell only the space and the tab, so with a non-breaking space
 /// (U+00A0), an ideographic one, a form feed... before or after, the value is not a number for the controller (the
 /// criterion is that trimming only space and tab does not match Unicode trimming). It gives the character and

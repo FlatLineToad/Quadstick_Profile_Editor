@@ -2,7 +2,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, searchForWorkspaceRoot } from 'vite'
+import { defineConfig } from 'vite'
 
 // The configurator's interface. Nothing from the network at run time: no fonts and no
 // outside scripts (Tauri's CSP: default-src 'self').
@@ -16,10 +16,6 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // «Créditos y licencias» shows the license of the copied library, outside this folder: the development server (and
-    // Vitest) have to be allowed to serve it; the build reads it either way. Its folder, not the file: Vite also checks
-    // the id with its query (`LICENSE?raw`), which only a folder contains.
-    fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../vendor/qcm-config', import.meta.url))] },
   },
   build: { target: 'es2022' },
   test: {

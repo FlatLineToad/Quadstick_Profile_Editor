@@ -6,7 +6,7 @@ use common::ALL_FITTED;
 use games::Game;
 use profiles::{Editing, ProfileStore, RowReason, set_internal_name};
 use protocol::Capabilities;
-use qcm_config::{ProfileFile, Severity, parse_and_validate};
+use sheetfile::{ProfileFile, Severity, parse_and_validate};
 
 fn game(appid: u32, name: &str) -> Game {
     Game {

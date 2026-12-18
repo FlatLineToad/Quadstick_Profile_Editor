@@ -1,6 +1,6 @@
 //! Controller file names (PROTOCOL.md §6).
 
-/// Maximum characters of a name (`MAX_DEVICE_FILE_NAME_LENGTH` in `qcm-config`).
+/// Maximum characters of a name (`MAX_FILE_NAME` in `sheetfile`'s validator).
 pub const MAX_NAME: usize = 31;
 
 /// Is a valid file name for the controller (§6): at most [`MAX_NAME`] characters, only
@@ -28,7 +28,7 @@ pub fn valid_name(name: &str) -> bool {
 }
 
 /// What comes before the first dot, uppercased, is a Windows device name
-/// (`is_reserved_windows_name` in `qcm-config`).
+/// (`is_reserved_name` in `sheetfile`'s validator).
 fn is_windows_reserved(name: &str) -> bool {
     let base = name.split('.').next().unwrap_or("");
     let numbered = |prefix: &str| {

@@ -2,7 +2,7 @@
 //! writes the sentences; Rust only sends codes.
 //!
 //! It turns what [`Editing::view`] already computes (the walk of the modes and the view of each one) and what the
-//! `qcm-config` validator says into a list ordered by severity, mode and row. It never blocks saving: what does
+//! validator ([`sheetfile`]) says into a list ordered by severity, mode and row. It never blocks saving: what does
 //! ([`Editing::format_problems`]) is not repeated here. Each kind of finding has its own small function.
 //!
 //! Time: the view of the largest profile the controller loads (16 modes x 128 rows, a third of them not runnable)
@@ -22,7 +22,7 @@ use crate::importer::validator_problems;
 use crate::mode_settings::{mode_chain, setting_rows};
 use crate::modes::{ModeState, ModeVerdict, Walk};
 use crate::{OrderReason, Problem, RowReason};
-use qcm_config::{ProfileFile, SheetType};
+use sheetfile::{ProfileFile, SheetType};
 
 /// How serious a finding is. Ordered: `Serious` first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -290,7 +290,7 @@ fn rows_not_runnable<'a>(
 
 /// A row the controller runs: its mode, the view of that mode and its binding. Only the modes it runs and their
 /// supported rows; mode settings are not rows of a gesture.
-type Executable<'a> = (&'a ModeVerdict, &'a ModeView, &'a qcm_config::Binding);
+type Executable<'a> = (&'a ModeVerdict, &'a ModeView, &'a sheetfile::Binding);
 
 /// Every row the controller runs, mode by mode and in file order.
 fn executable_rows<'a>(
@@ -467,7 +467,7 @@ fn validator(profile: &ProfileFile, format: &[Problem]) -> Vec<Finding> {
 }
 
 /// The mode (from 1) whose sheet holds file row `row`, if that sheet is a mode.
-fn mode_of_row(sheets: &[qcm_config::ModeSheet], row: usize) -> Option<u32> {
+fn mode_of_row(sheets: &[sheetfile::ModeSheet], row: usize) -> Option<u32> {
     let index = sheets.iter().rposition(|s| s.start_row <= row)?;
     if sheets[index].sheet_type != SheetType::ProfileName {
         return None;

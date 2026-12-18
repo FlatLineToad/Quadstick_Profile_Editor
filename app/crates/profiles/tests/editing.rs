@@ -5,7 +5,7 @@ use profiles::{
     Editing, GridReason, NoteReason, PrefScope, ProfileError, ProfileView, RowReason, RowView,
 };
 use protocol::{Capabilities, Fitted};
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 fn view(e: &Editing) -> ProfileView {
     e.view(&Capabilities::v1(), &ALL_FITTED)
@@ -599,16 +599,16 @@ fn prefs_range() {
     for (name, value) in [
         ("sip_puff_threshold_soft", 4),
         ("sip_puff_threshold_soft", 101),
-        ("sip_puff_threshold", 9),
+        ("sip_puff_threshold", 0),
         ("sip_puff_maximum", 101),
         ("sip_puff_delay_soft", 99),
         ("sip_puff_delay_soft", 3001),
         ("sip_threshold_soft", -1),
         ("puff_maximum", 101),
         ("joystick_deflection_minimum", -1),
-        ("joystick_deflection_minimum", 21),
+        ("joystick_deflection_minimum", 101),
         ("joystick_deflection_maximum", 9),
-        ("joystick_deflection_maximum", 51),
+        ("joystick_deflection_maximum", 101),
         ("sip_puff_delay_soft", i64::MAX),
         ("sip_puff_delay_soft", i64::MIN),
     ] {
@@ -777,7 +777,7 @@ fn the_preferences_view_brings_label_range_and_unit() {
         .iter()
         .find(|p| p.name == "joystick_deflection_maximum")
         .unwrap();
-    assert_eq!((p.min, p.max, p.value), (10, 50, 25));
+    assert_eq!((p.min, p.max, p.value), (10, 100, 25));
 }
 
 #[test]

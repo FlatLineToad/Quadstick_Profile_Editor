@@ -14,8 +14,7 @@
 //   · apart, the controller firmware that `src-tauri/build.rs` embeds from `app/firmware/`: a program of its own, under
 //     the GPL (`firmware/LICENSE` of the repository), with the versions read from the images themselves, and the
 //     libraries linked into it (`FIRMWARE`). If the app carries no image, there is no firmware part.
-// The crates of this workspace are not third-party, and the original's code (`vendor/qcm-config`) has its own notice above
-// the list. The app itself goes first, with its license (`app`: since 2026-12-11 the GPL, version 3 or later, as
+// The crates of this workspace are not third-party: they are the app's own code. The app itself goes first, with its license (`app`: since 2026-12-11 the GPL, version 3 or later, as
 // `Cargo.toml` declares it), its name and version as the .exe says them, and the text of `app/LICENSE`.
 //
 // Each library gives the text of the license it is used under, from its own files. Where it offers a choice («MIT OR

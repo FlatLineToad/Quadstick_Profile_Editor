@@ -15,11 +15,10 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use games::{CoverKind, Game};
-use protocol::{Capabilities, is_profile, reserved_name, same_name};
-use qcm_config::ProfileFile;
+use protocol::{is_profile, reserved_name, same_name};
+use sheetfile::ProfileFile;
 
 use crate::covers::{self, cover_path};
-use crate::format::controller_cell;
 use crate::index::{
     self, COVERS_DIR, GamePlatform, INDEX_FILE, LEGACY_INDEX_FILE, ProfileEntry, read_index,
     read_legacy_index,
@@ -27,7 +26,7 @@ use crate::index::{
 use crate::text::{
     MAX_TEXT, name_for_controller, normalize, read_bounded, without_clash, without_csv,
 };
-use crate::{ProfileDataReason, ProfileError, xbox};
+use crate::{ProfileDataReason, ProfileError};
 
 /// The longest a new profile's title can be (the CSV header), and the name a profile shows (its index entry), in
 /// characters.
@@ -601,17 +600,14 @@ pub(crate) fn validate_file(file: &str) -> Result<(), ProfileError> {
     }
 }
 
-/// The CSV of a new profile: the QuadStick template converted to Xbox names (with its
-/// "XBox Outputs" label) and without the rows this controller does not run ([`drop_rows_not_run`]), with the file
-/// name in cell A2 and the title (without accents, nor anything that is not ASCII) in the version header.
+/// The CSV of a new profile: the template ([`sheetfile::vocab::default_template`]), with the file name in cell A2
+/// and the title (without accents, nor anything that is not ASCII) in the version header.
 ///
-/// The template rows the conversion does not touch (`increment_mode`, `decrement_mode` and the two-tube combinations,
-/// which are not PlayStation names) are kept as they are.
+/// The template already has the Xbox names (with the "XBox Outputs" label) and only outputs this controller runs, so it
+/// is neither converted ([`crate::xbox::convert`]) nor pruned: the test `the_template_needs_no_conversion` checks it.
 fn new_text(file: &str, title: &str) -> String {
-    let mut profile = ProfileFile::load(qcm_config::vocab::default_template());
+    let mut profile = ProfileFile::load(sheetfile::vocab::default_template());
     write_internal_name(&mut profile, file);
-    xbox::convert(&mut profile);
-    drop_rows_not_run(&mut profile);
     profile.normalize_for_device_csv();
     let title: String = deunicode::deunicode(title)
         .chars()
@@ -620,22 +616,6 @@ fn new_text(file: &str, title: &str) -> String {
         .collect();
     profile.set_cell(1, 3, title.trim().to_owned());
     profile.to_csv_text()
-}
-
-/// Removes the template rows whose output this controller does not have: `touch` (the PlayStation touchpad, on the left
-/// soft puff), which has no Xbox equivalent. Kept, every new profile opened with a serious finding the user had not
-/// caused, and its gesture looked taken (the owner, 2026-12-11). The gesture is left free.
-fn drop_rows_not_run(profile: &mut ProfileFile) {
-    let caps = Capabilities::v1_ref();
-    let rows: Vec<usize> = profile
-        .document
-        .sheets
-        .iter()
-        .flat_map(|sheet| &sheet.bindings)
-        .filter(|b| !b.output.is_empty() && !caps.runs_output(&controller_cell(&b.output)))
-        .map(|b| b.row)
-        .collect();
-    profile.delete_rows(&rows);
 }
 
 /// Puts `file` in cell A2 of a profile: the file name the CSV carries inside
@@ -826,5 +806,36 @@ mod tests {
         assert_eq!(p.document.csv_file_name(), Some("Okami_HD.csv"));
         assert_eq!(p.document.title(), "Okami HD");
         assert_eq!(p.document.sheets.len(), 1);
+    }
+
+    /// The template is used as it is: it has the Xbox names and only outputs this controller runs. A PlayStation name
+    /// would have to be converted ([`crate::xbox::convert`]), and an output the controller does not run would open every
+    /// new profile with a finding the user had not caused and a gesture that looks taken (the owner, 2026-12-11: the
+    /// old template's `touch` row).
+    #[test]
+    fn the_template_needs_no_conversion() {
+        let p = ProfileFile::load(sheetfile::vocab::default_template());
+        let caps = protocol::Capabilities::v1_ref();
+        assert_eq!(p.document.sheets.len(), 1);
+        let sheet = &p.document.sheets[0];
+        assert_eq!(sheet.header_label, "XBox Outputs");
+        assert!(!sheet.bindings.is_empty());
+        for b in &sheet.bindings {
+            assert_ne!(
+                sheetfile::vocab::output_platform(&b.output),
+                Some(sheetfile::Platform::Playstation),
+                "{}",
+                b.output
+            );
+            assert!(
+                caps.runs_output(&crate::format::controller_cell(&b.output)),
+                "{}",
+                b.output
+            );
+        }
+        // So converting it changes nothing.
+        let mut converted = p.clone();
+        crate::xbox::convert(&mut converted);
+        assert_eq!(converted.to_csv_text(), p.to_csv_text());
     }
 }

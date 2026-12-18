@@ -720,10 +720,10 @@ event **without changing `proto`** (§1): a receiver that does not know it ignor
   no longer: a file with that name is a profile like any other.)
 - The files are QuadStick CSV text, but the protocol treats them as bytes: it neither interprets nor changes them.
 - **Valid name:**
-  - at most 31 characters (`MAX_DEVICE_FILE_NAME_LENGTH` of `qcm-config`);
+  - at most 31 characters (`MAX_FILE_NAME` of the `sheetfile` validator);
   - only `[A-Za-z0-9_.-]`;
   - ends in `.csv`, case-insensitive, with at least one character before it;
-  - is not a reserved Windows name (`is_reserved_windows_name`: what comes before the first dot, in uppercase, is not
+  - is not a reserved Windows name (`is_reserved_name` of `sheetfile`: what comes before the first dot, in uppercase, is not
     `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9` or `LPT1` to `LPT9`).
 
   If it does not comply, error `name`.
@@ -875,14 +875,14 @@ preferences of `prefs.csv` and of that sheet say, and of the default values, par
    “controller prefs.csv:”. The key **name**
    is tolerated (case and spaces, normalized as rule 1 says).
    **Which sheets are preferences sheets** (re-review, M-2): for the firmware, every sheet whose cell A **starts with**
-   `Preferences` with that capitalization (`Preferences2`, `Preferences Profile`); for the app (`qcm-config`), the whole word,
+   `Preferences` with that capitalization (`Preferences2`, `Preferences Profile`); for the app (`sheetfile`), the whole word,
    case-insensitive (`preferences` yes, `Preferences2` no). If because of that the QuadStick preferences the controller applies are not
    the ones that are seen, the app neither saves nor sends the profile and says which sheet the two read differently and which cell to change
    (`Editing::format_problems`). A sheet that only one of the two reads, without any of those preferences, changes nothing and passes.
-   ⚠️ **When saving**, the `qcm-config` writer trims columns A to J of the whole file with Unicode, so the
+   ⚠️ **When saving**, the `sheetfile` writer trims columns A to J of the whole file with Unicode, so the
    file that comes out of the app no longer carries that space and the row becomes valid: no value is lost, and the strict reading
    only warns of what the controller would do with the file as it was. Keeping such a row as it is when
-   saving would require changing `vendor/qcm-config` and has not been done.
+   saving would require changing the `sheetfile` writer and has not been done.
 3. **If a key is repeated, the last row wins**, good or bad. The app collapses repeated ones on opening or importing, but the
    contract is this: if the last one is bad, that preference goes back to its default (rule 4) and **the value of an earlier
    row is not kept**. **This is not what `on_pref` does today** with QuadStick's own preferences (a bad row is skipped and the
@@ -1051,7 +1051,7 @@ order of the thresholds. The sheet ends at the first blank line, and without the
 ## 7. Capabilities
 
 `app/protocol/capabilities_v1.json` lists what the v1 controller runs from a profile, with the names of the catalog of
-`qcm-config` (`validation.json`):
+`sheetfile` (`crates/sheetfile/data/names.json`):
 
 ```
 {"version":1,"inputs":[...],"outputs":[...],

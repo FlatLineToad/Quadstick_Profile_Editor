@@ -8,7 +8,7 @@
 //! ([`crate::GridReason::Stale`]). Edits that change neither keep every number valid, so two quick edits of the same mode
 //! do not refuse each other.
 
-use qcm_config::{ProfileFile, SheetType};
+use sheetfile::{ProfileFile, SheetType};
 
 /// How the rows and the modes of a profile are numbered: how many rows the CSV has and where each sheet starts. Two
 /// equal layouts give every row and every mode the same number, as long as no edit reordered rows in between

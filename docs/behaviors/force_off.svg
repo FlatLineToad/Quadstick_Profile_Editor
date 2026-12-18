@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280" role="img" aria-labelledby="title">
+<title id="title">Drawing of “Force off when the gesture is held” over 3 seconds, with the gesture above and the output below. One more row, “Other gestures”, keeps the output on the whole time. The output turns off while each gesture lasts, and comes back on when it ends.</title>
+<style>
+.text { font: 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1b1c1e; }
+.muted { fill: #53575e; }
+.strong { font-weight: 600; }
+.gesture { fill: #53575e; }
+.ramp { fill-opacity: 0.6; }
+.output { fill: #0d6b62; }
+.line { stroke: #1b1c1e; stroke-width: 1; }
+@media (prefers-color-scheme: dark) {
+  .text { fill: #ebe9e4; }
+  .muted, .gesture { fill: #a9adb4; }
+  .output { fill: #4fc3b4; }
+  .line { stroke: #ebe9e4; }
+}
+</style>
+<text class="text strong" x="8" y="20">Short gesture (0.2 s)</text>
+<text class="text muted" x="8" y="37">Gesture</text>
+<rect class="gesture" x="144.8" y="26" width="33.6" height="14"/>
+<line class="line" x1="128" y1="40" x2="632" y2="40"/>
+<text class="text muted" x="8" y="57">Other gestures</text>
+<rect class="gesture" x="128" y="46" width="504" height="14"/>
+<line class="line" x1="128" y1="60" x2="632" y2="60"/>
+<text class="text strong" x="8" y="77">Output</text>
+<rect class="output" x="128" y="66" width="16.8" height="14"/>
+<rect class="output" x="178.4" y="66" width="453.6" height="14"/>
+<line class="line" x1="128" y1="80" x2="632" y2="80"/>
+<text class="text strong" x="8" y="104">Long gesture (1.5 s)</text>
+<text class="text muted" x="8" y="121">Gesture</text>
+<rect class="gesture" x="144.8" y="110" width="252" height="14"/>
+<line class="line" x1="128" y1="124" x2="632" y2="124"/>
+<text class="text muted" x="8" y="141">Other gestures</text>
+<rect class="gesture" x="128" y="130" width="504" height="14"/>
+<line class="line" x1="128" y1="144" x2="632" y2="144"/>
+<text class="text strong" x="8" y="161">Output</text>
+<rect class="output" x="128" y="150" width="16.8" height="14"/>
+<rect class="output" x="396.8" y="150" width="235.2" height="14"/>
+<line class="line" x1="128" y1="164" x2="632" y2="164"/>
+<text class="text strong" x="8" y="188">Two short gestures</text>
+<text class="text muted" x="8" y="205">Gesture</text>
+<rect class="gesture" x="144.8" y="194" width="33.6" height="14"/>
+<rect class="gesture" x="245.6" y="194" width="33.6" height="14"/>
+<line class="line" x1="128" y1="208" x2="632" y2="208"/>
+<text class="text muted" x="8" y="225">Other gestures</text>
+<rect class="gesture" x="128" y="214" width="504" height="14"/>
+<line class="line" x1="128" y1="228" x2="632" y2="228"/>
+<text class="text strong" x="8" y="245">Output</text>
+<rect class="output" x="128" y="234" width="16.8" height="14"/>
+<rect class="output" x="178.4" y="234" width="67.2" height="14"/>
+<rect class="output" x="279.2" y="234" width="352.8" height="14"/>
+<line class="line" x1="128" y1="248" x2="632" y2="248"/>
+<line class="line" x1="128" y1="252" x2="128" y2="256"/>
+<text class="text muted" x="128" y="269" text-anchor="start">0 s</text>
+<line class="line" x1="296" y1="252" x2="296" y2="256"/>
+<text class="text muted" x="296" y="269" text-anchor="middle">1 s</text>
+<line class="line" x1="464" y1="252" x2="464" y2="256"/>
+<text class="text muted" x="464" y="269" text-anchor="middle">2 s</text>
+<line class="line" x1="632" y1="252" x2="632" y2="256"/>
+<text class="text muted" x="632" y="269" text-anchor="end">3 s</text>
+</svg>

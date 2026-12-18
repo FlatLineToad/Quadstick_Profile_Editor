@@ -41,7 +41,7 @@ and `README.md`, “The network”). It sends nothing else anywhere.
  │ + v1 session │ editing model         │ (steamlocate) + covers        │ implementation of the protocol    │
  ├──────────────┴──────────┬────────────┴───────────────────────────────┴───────────────────────────────────┤
  │ protocol   messages, codec, v1 capabilities, tubes↔sensors, VID/PID (no I/O)                             │
- │ vendor/qcm-config  (MIT, third-party copy) reading/validation/writing of the CSV and .xlsx               │
+ │ sheetfile  the profile format: reading/validation/writing of the CSV and .xlsx, name catalogue           │
  └──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -60,7 +60,7 @@ something is wrong).
 | `profiles` | `ProfileStore` (one CSV per game + `index.json`, safe write with a copy, detection of changes made outside), `normalize` (Spanish Excel CSV `;`/Windows-1252 → UTF-8 with commas), `import_profile`/`export_profile` (`.csv`, `.xlsx`, with a report of which rows this controller does), `Editing`/`ProfileView` (what the editor changes without losing the rest of the file; a gesture's changes go by CSV row number, because a gesture can have several, see §4d-ter), `mode_settings.rs` (the settings a mode changes, “Only in this mode”: `ModeView.settings`), `sheet.rs` (the “CSV sheet” view: `ProfileView.sheets` with one `SheetView` per sheet, the grid edits as `GridOp` and the words each column offers, `vocabulary`), `advanced.rs` (`AdvancedEditing`: the controller's advanced settings, see §4b), `xbox.rs` (PlayStation outputs → Xbox) | That the CSV is **not modified to store app data** (spec §8.3); `tests/r22.rs` |
 | `games` | List of Steam games: `steamlocate` + non-game filter (`NOT_GAMES` by appid and `NON_GAME_PREFIXES` by name: Proton, runtimes, redistributables) + 600×900 cover from the Steam cache. Never panics on broken manifests. `store`: the cover of the game a title names (the whole name or what comes before the subtitle), among the installed ones or in the Steam store through `Fetch`; `winhttp`: that `Fetch` with WinHTTP, the app's only network request | `tests/data/` is a fake Steam and `tests/store.rs` a fake store; the tests against the real Steam and the real store are `#[ignore]`; `tests/title_cases.json` is also run by the mock (`logic/titles.test.ts`) |
 | `core` | `Core`: the app's state and all its operations. `Connector` (`SerialConnector` / `SimConnector` / `SilentConnector`, a device that looks plugged in and does not answer, only for tests and `CONFIGURATOR_TEST_SILENT=1`) creates the connection; polling connects/disconnects and emits notifications (`Notification`) **without waiting for the controller while holding the lock** (three steps: `start_polling` → `ConnectionAttempt::run` → `finish_polling`; `poll()` joins them for whoever holds the core exclusively; the connector always goes back to its slot and a panic in it is collected as an error). On adopting the connection, if retrying the unsaved changes fails: the controller says “no” → it stays connected and the failure is noted; it is unplugged → `Searching`; `Timeout` or an unreadable response → it is released with an error and the retry wait; `save.rs`; `diagnostics.rs`; `log.rs` (**in memory only**, 200 lines); `demo_signal.rs` (invented pressure for `--simulated`); `firmware.rs` (the three images of each board and the update: only B with loader A, table + A + B to move a controller to the new layout, A only if requested; rescue mode as a result); `restore.rs` (offer, and only if asked, give the copy back after moving to the new layout); `controller_log.rs` (the controller's event log, `log`, to dated text after `CLOCK`). Loader A's rescue mode is a state of its own (`ControllerState::Rescue`) | See §4 (saving) and §5 (invariants) |
-| `vendor/qcm-config` | **Unlinked** copy of the format crate of the Quadstick Config Manager (MIT, © 2025 Brizly), commit `4f7bc4d` of draft PR no. 5. Changes with respect to the original: only `Cargo.toml` and 3 `include_str!` paths (exact list in [`vendor/qcm-config/ORIGIN.md`](vendor/qcm-config/ORIGIN.md)) | It is a third party's draft |
+| `sheetfile` | The QuadStick profile format, our own code (GPL-3.0-or-later, since 2026-12-18): the CSV text and the grid (`ProfileFile`: read, edit cells and rows, write), the sheets and their rows, the `.xlsx` (import and export, in memory and with size caps), the catalogue of names, settings and functions (`data/`) and the validator, which gives one `IssueCode` per finding (no sentences: `profiles` turns it into a `ProblemCode`). It replaces the copy of the Quadstick Config Manager's library that was in `vendor/qcm-config` | Where each name and each range of the catalogue comes from: [`crates/sheetfile/data/SOURCES.md`](crates/sheetfile/data/SOURCES.md) (the public manual, our firmware, our documents); the ranges of the firmware's 28 preferences are those of its `PREFS` |
 | `src-tauri` | See [`src-tauri/README.md`](src-tauri/README.md). `Mutex<Core>`, each command in a blocking thread, minimal capabilities (`core:default`, `core:window:allow-set-title`, `dialog:allow-open`, `dialog:allow-save`), CSP without remote origins. **A single instance** (`tauri-plugin-single-instance`, the first plugin registered): opening the app again brings the window that already exists to the front and the second one exits; two instances would overwrite each other's `index.json` and the `.tmp` of the atomic write (final review, I-3) | The `security` tests in `main.rs` **pin** permissions, the CSP, that the only plugins are `dialog` and `single-instance` (without functions) and that the single-instance one goes first |
 
 ## 4. The flow that matters most: “Save”
@@ -143,7 +143,7 @@ the v1 firmware applies when there is nothing else (the default values of the pr
 
 - **Profiles** (`crates/profiles/src/advanced.rs`, `Editing::advanced`): `AdvancedEditing` is an **editable view of the rows of the
   `Preferences` sheet of the open profile's working copy**; it keeps no state of its own, it edits the profile's text with the
-  operations of `qcm-config` (`set_cell`, `add_preferences_sheet`, `delete_rows`). The app's own 58 rows **never come out as a problem**
+  operations of `sheetfile` (`set_cell`, `add_preferences_sheet`, `delete_rows`). The app's own 58 rows **never come out as a problem**
   on import (the QuadStick validator calls them “unknown name” or “not an integer”: they are filtered by name and their value is judged
   here), the QuadStick's own rows **are not touched**, and saving, importing and exporting (CSV and Excel) keep all of them. The sheet is created
   when the first own value is saved and removed when the last one is reset **only if it is the app's** (R49: it created it, or on opening
@@ -371,7 +371,7 @@ The detail of what each label says, the reading order and what is not done (“l
 `profiles::review` says what the controller will not do as the open profile says it and, as a **note**, something it will do and
 is worth knowing. It is a pure function that keeps no
 state: it starts from what `Editing::view` already computes (the walk through the modes and each mode's view) and from the problems
-of the `qcm-config` validator, and returns `ProfileView.findings`, a list of `Finding { severity, mode, input,
+of the `sheetfile` validator, and returns `ProfileView.findings`, a list of `Finding { severity, mode, input,
 cell_row, code }` ordered by severity, mode and row. `code` is a `FindingCode`. These are serious or warnings (`serious`, `warning`):
 `mode_not_running`, `row_not_runnable`, `validator`, `mode_no_exit`, `mode_unreachable`, `mode_change_differs`,
 `force_off_nothing_latched` and `mode_thresholds_ignored`. This is a **note** (`note`), which does not count as a warning:
@@ -467,7 +467,7 @@ Windows clipboard).
 | **Accessibility**: AA contrast, accessible name contains the visible label, everything with pointer and click (no mandatory shortcuts, no dragging) | `contrast`, `names`, `screen-readers-only` | `npm test` (Vitest + Testing Library + axe) |
 | **Allowed licenses** (MIT, Apache-2.0, BSD, ISC, Zlib, CC0, Unicode-3.0, MPL-2.0) | `deny.toml`; `license-checker` in the UI | `cargo deny check` (also security advisories, bans and sources) |
 | **“QuadStick” is not used as a name** of the product/app; “compatible with QuadStick profiles” is | spec §5 | human review |
-| **Zero code from the QMP-4**; from the Config Manager only `qcm-config` | spec §5, §7 | human review (`ORIGIN.md`) |
+| **Zero code from the QMP-4 and the Config Manager**: the format is `crates/sheetfile`, our own (since 2026-12-18) | spec §5, §7 | human review (`crates/sheetfile/data/SOURCES.md`) |
 | **Tauri errors may arrive as a string, not as `{kind, text}`** | `ui/src/api/errors.ts` and `tauri.ts` accept both forms | `errors.test.ts`, `tauri.test.ts` |
 | **Events lost at startup**: the UI listens first and asks for the state afterwards | `ui/src/state.ts` | `state*.test.ts` |
 
@@ -512,13 +512,13 @@ So as not to take for certain what is not:
    *feel* of the thresholds; that belongs to the firmware.
 6. **Windows only.** Mac and Linux, installer signing, automatic update and own PID from pid.codes are outside v1
    (spec §4, §10, §11). Windows SmartScreen will warn when opening the `.exe`.
-7. **The app is GPL-3.0-or-later** (`LICENSE` and the `license` of `Cargo.toml`, decided on 2026-12-11), and the license of the
-   `qcm-config` tables derived from Fred Davison's firmware is unresolved.
+7. **The app is GPL-3.0-or-later** (`LICENSE` and the `license` of `Cargo.toml`, decided on 2026-12-11), all of its code: since
+   2026-12-18 the profile format is `crates/sheetfile`, our own, with a catalogue written from the public manual and our
+   firmware (`crates/sheetfile/data/SOURCES.md`).
 8. **The log is not written to disk** on purpose (only the last 200 lines in the window); if a later failure were to be audited,
    there is no trace. The user saves the diagnostics in a `.txt`.
-9. Risks the spec already acknowledges (§15): WebView2 updates itself and could break the interface; `qcm-config` is a
-   third party's draft (its parity tests are trusted, but it is worth reading); the firmware's mapping engine is the biggest
-   part of v1.
+9. Risks the spec already acknowledges (§15): WebView2 updates itself and could break the interface; the firmware's mapping
+   engine is the biggest part of v1.
 
 ## 8. Where it leaves things on the PC
 

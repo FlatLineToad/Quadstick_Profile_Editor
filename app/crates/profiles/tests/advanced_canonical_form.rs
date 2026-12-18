@@ -493,7 +493,7 @@ fn the_decimal_is_strict_like_the_engines_reader() {
 
 // ------------------------------------------------------- the whitespace the firmware does not trim
 //
-// `qs_csv.c` trims only the space and the tab from each cell. `str::trim` (and the `qcm-config` reader) also trim
+// `qs_csv.c` trims only the space and the tab from each cell. `str::trim` (and the `sheetfile` reader) also trim
 // the non-breaking space (U+00A0) and the other Unicode spaces, so the tolerant reader accepted a cell that the controller
 // does not read as a number. On **opening** a profile (the text as it is on the controller or on disk) a row with one of
 // those spaces at the edge of the value is a bad row: it is shown, ignored and not touched. On **import**, which
@@ -641,7 +641,7 @@ fn the_other_rows_do_not_change_next_to_an_odd_space_one() {
 
 #[test]
 fn import_removes_the_unicode_space_and_says_so_in_a_note() {
-    // On import the file is rewritten to the canonical form (the `qcm-config` writer would already trim that space on
+    // On import the file is rewritten to the canonical form (the `sheetfile` writer would already trim that space on
     // save): it is normalised like an extra space, with its note, and does not go through silently.
     for cell in ODD_SPACES {
         let (text, report) = import_text(&with_cell(cell));

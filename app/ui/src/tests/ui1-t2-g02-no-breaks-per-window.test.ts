@@ -16,6 +16,7 @@ const DIALOGS = [
   'components/GestureSelector.tsx',
   'components/OutputSelector.tsx',
   'components/ProfileDetailsDialog.tsx',
+  'components/BehaviorGuide.tsx',
 ]
 
 describe('G-02 batch 2: no breakpoints in pixels or per window', () => {

@@ -16,17 +16,9 @@ targets = ["x86_64-pc-windows-msvc"]
 # ignored with its id and the reason written down, and the reason must be checkable.
 unmaintained = "all"
 yanked = "deny"
-ignore = [
-    # The four of `zip` 8.6.0, which `vendor/qcm-config` pins with `=` (exhaustive review, A-1).
-    # They only affect `ZipArchive::extract` / `ZipStreamReader::extract`; the library opens the
-    # .xlsx with `ZipArchive::new` and `by_name`, in memory and with caps, and writes with `ZipWriter`.
-    # That nobody calls `extract` is enforced by `clippy.toml` (disallowed-methods). The fix is
-    # raising `zip` to 9.x in the copy (A-1, own change in ORIGIN.md): when doing so, remove this.
-    { id = "RUSTSEC-2026-0367", reason = "zip 8.6.0: only extract() keeps SUID/SGID; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
-    { id = "RUSTSEC-2026-0368", reason = "zip 8.6.0: only extract() creates links outside the target; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
-    { id = "RUSTSEC-2026-0369", reason = "zip 8.6.0: only extract() applies permissions through links; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
-    { id = "RUSTSEC-2026-0429", reason = "zip 8.6.0: only extract() aborts with a link of huge size; nobody calls extract (clippy.toml bans it). Remove when zip goes up to 9.x (A-1)" },
-]
+# No ignores. The four advisories of `zip` 8.6.0 (RUSTSEC-2026-0367/0368/0369/0429) were closed by
+# raising `zip` to 9.0.5 (exhaustive review A-1); `crates/sheetfile` uses that version.
+ignore = []
 
 [licenses]
 # Closed list: the app depends on nothing with another licence. If a new dependency needs
@@ -51,8 +43,8 @@ allow = [
 unused-allowed-license = "allow"
 confidence-threshold = 0.93
 
-# The crates of this workspace (all `publish = false`) are ours: GPL-3.0-or-later since 2026-12-11 (`LICENSE`), and
-# `vendor/qcm-config` MIT, as the original. The list above is for what others write.
+# The crates of this workspace (all `publish = false`) are ours: GPL-3.0-or-later since 2026-12-11 (`LICENSE`). The
+# list above is for what others write.
 [licenses.private]
 ignore = true
 

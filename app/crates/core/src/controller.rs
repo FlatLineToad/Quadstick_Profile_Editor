@@ -698,7 +698,9 @@ impl ConnectionAttempt {
                     }
                     SearchOutcome::NoController => Attempted::NoController,
                     SearchOutcome::Busy { port } => Attempted::Busy(port),
-                    SearchOutcome::OriginalQuadStick { pid } => Attempted::OriginalQuadStick(pid),
+                    SearchOutcome::OriginalQuadStick { vid, pid } => {
+                        Attempted::OriginalQuadStick { vid, pid }
+                    }
                     SearchOutcome::Opened(t) => match open_controller(t, timeout) {
                         Ok(Opened::Controller(m, read_back)) => Attempted::Opened(m, read_back),
                         Ok(Opened::Rescue(r)) => Attempted::Rescue(r),
@@ -738,8 +740,8 @@ enum Attempted {
     NoController,
     /// There is a controller plugged into this port, but it could not be opened (another program has it).
     Busy(String),
-    /// None of ours, but an original QuadStick (its USB product id).
-    OriginalQuadStick(u16),
+    /// None of ours, but an original QuadStick (its USB vendor and product ids).
+    OriginalQuadStick { vid: u16, pid: u16 },
     /// No controller port, but a BOOTSEL drive: a controller waiting for its firmware.
     Bootloader,
     /// A version 1 controller, with the session open and what was read from it.
@@ -900,7 +902,7 @@ impl Core {
             }
             Attempted::Failed(e) => self.reject(&before, &e),
             Attempted::Busy(port) => self.port_busy(&before, &port),
-            Attempted::OriginalQuadStick(pid) => self.original_quadstick(&before, pid),
+            Attempted::OriginalQuadStick { vid, pid } => self.original_quadstick(&before, vid, pid),
             Attempted::Bootloader => self.bootloader(&before),
             Attempted::Panicked(cause) => self.search_failure(&before, &cause),
         }
@@ -1066,12 +1068,12 @@ impl Core {
     /// An original QuadStick is plugged in and none of ours: it is said (in the log, once) and nothing is
     /// sent to it. Ours is looked for again on the very next poll (`wait: 0`), so plugging it in does not
     /// wait the few seconds of a rejected controller.
-    fn original_quadstick(&mut self, before: &ControllerState, pid: u16) {
-        let state = ControllerState::OriginalQuadStick { pid };
+    fn original_quadstick(&mut self, before: &ControllerState, vid: u16, pid: u16) {
+        let state = ControllerState::OriginalQuadStick { vid, pid };
         if state != *before {
             self.record(
                 Level::Info,
-                format!("an original QuadStick is plugged in (USB 16D0:{pid:04X}): this app does not configure it"),
+                format!("an original QuadStick is plugged in (USB {vid:04X}:{pid:04X}): this app does not configure it"),
             );
         }
         self.connection = Connection::Rejected {

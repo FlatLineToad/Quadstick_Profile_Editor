@@ -1,16 +1,14 @@
 //! The problems of a profile, as codes: the screen writes the sentence (phase 5 R2 of the translations plan).
 //!
-//! `qcm-config` (copied from another project, untouched) writes its warnings in English. Here each one is turned into a
-//! [`Problem`] with a [`ProblemCode`], keyed by the exact text of the original message, and the interface writes the
-//! sentence from its catalog in the active language (`problems.<code>`), saying what is wrong and, when possible, what to do.
-//! A message that is not in the table comes out as [`ProblemCode::Unknown`] with the original English text: the test
-//! `every_validator_sentence_has_a_code_or_a_fallback` lists those of the library that have no code.
+//! The validator of the profile format ([`sheetfile`]) gives each finding as a code ([`IssueCode`]); here each one becomes
+//! the [`ProblemCode`] of the same name, one to one, and the interface writes the sentence from its catalog in the active
+//! language (`problems.<code>`), saying what is wrong and, when possible, what to do.
 //!
 //! The app's own problems (the format the controller reads, [`crate::format`]; the import report, [`crate::importer`];
 //! the Excel repair, [`crate::text`]) are codes of the same enum, with their parameters.
 
-use qcm_config::{Issue, Severity};
 use serde::Serialize;
+use sheetfile::{Issue, IssueCode, Severity};
 
 /// A problem in a profile, to show to the user. In JSON the code and its parameters go next to the cell:
 /// `{"cell_row":7,"cell":"A7","is_error":false,"code":"row_without_output"}`.
@@ -43,11 +41,9 @@ impl Problem {
 
     /// The problem as a text for what Rust still writes itself: the log and the error that blocks saving
     /// ([`crate::ProfileError::Format`]). Only the format problems ([`crate::format`]) get there, with their English sentence
-    /// (`format_text`). An unknown validator message is its
-    /// original; an advanced row, its key and its reason; any other code comes out as itself.
+    /// (`format_text`). An advanced row gives its key and its reason; any other code comes out as itself.
     pub fn text(&self) -> String {
         crate::format::format_text(&self.code).unwrap_or_else(|| match &self.code {
-            ProblemCode::Unknown { message } => message.clone(),
             ProblemCode::AdvancedRow { key, reasons } => {
                 let row = crate::AdvancedRow {
                     row: 0,
@@ -67,110 +63,107 @@ impl Problem {
 #[serde(tag = "code", rename_all = "snake_case")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum ProblemCode {
-    // ---------------------------------------- the `qcm-config` validator: one per message (the table, below)
-    /// «The first sheet is missing its CSV filename.»
+    // ---------------------------------------- the validator: one per [`IssueCode`], with the same name
+    /// Cell A2 of the first sheet has no file name.
     FilenameMissing,
-    /// «The profile filename is not safe on supported systems.»
+    /// The file name in A2 has a character a file name cannot have, or does not end in `.csv`.
     FilenameUnsafe,
-    /// «This filename resolves to a Windows device name.»
+    /// The file name in A2 is a name Windows keeps for a device (`CON`, `NUL`, `COM1`...).
     FilenameReserved,
-    /// «The device filename slot holds at most 31 characters.»
+    /// The file name in A2 is longer than the 31 characters the controller keeps.
     FilenameTooLong,
-    /// «prefs.csv is the device-wide preferences file.»
+    /// The file name in A2 is `prefs.csv`, the controller's own settings file.
     FilenameIsPrefs,
-    /// «default.csv is the device fallback configuration.»
+    /// The file name in A2 is `default.csv`, the QuadStick's fallback profile.
     FilenameIsDefault,
-    /// «The device supports only sixteen profile modes.»
+    /// More than 16 modes: the ones after the 16th never run.
     TooManyModes,
-    /// «The device ignores binding rows after the first 128.»
+    /// A mode with more than 128 rows: the ones after the 128th are not read.
     TooManyRows,
-    /// «The device does not recognize this channel exactly.»
+    /// The channel of a mode (cell C) is not exactly one of the four the firmware knows.
     ChannelInexact,
-    /// «The both channel requires newer firmware.»
+    /// The `both` channel, which only a newer QuadStick firmware runs.
     ChannelBothNeedsNewerFirmware,
-    /// «Mouse and keyboard reports do not run on a non-USB channel in current firmware.»
+    /// Mouse or keyboard outputs in a mode whose channel is not USB: on a QuadStick they do nothing.
     MouseKeyboardUsbOnly,
-    /// «Current firmware stores this setting but does not act on it.»
+    /// A setting the QuadStick stores but does not act on.
     SettingHasNoEffect,
-    /// «This value changed meaning between legacy and current firmware.»
+    /// A value whose meaning differs between old and new QuadStick firmware.
     ValueMeaningChanged,
-    /// «This boot USB emulation removes the mass-storage interface.»
+    /// A start-up USB emulation in which the QuadStick no longer shows its disk drive.
     BootUsbHidesDrive,
-    /// «This USB emulation removes the mass-storage interface while the mode is active.»
+    /// A mode's USB emulation in which the QuadStick does not show its disk drive while the mode is active.
     ModeUsbHidesDrive,
-    /// «This binding row has no output.»
+    /// A row with no output in column A.
     RowWithoutOutput,
-    /// «This is a legacy firmware output alias.»
+    /// An old output name that the QuadStick firmware still accepts.
     LegacyOutputName,
-    /// «This output is not in the documented output vocabulary.»
+    /// An output name that is not in the catalogue.
     UnknownOutput,
-    /// «reset_quadstick restarts the device and can enter the bootloader with push held.»
+    /// The `reset_quadstick` output: it restarts the QuadStick, into update mode if a button is held.
     ResetQuadstickBootloader,
-    /// «This is a legacy firmware input alias.»
+    /// An old input name that the QuadStick firmware still accepts.
     LegacyInputName,
-    /// «This input is not in the documented input vocabulary.»
+    /// An input name that is not in the catalogue.
     UnknownInput,
-    /// «An empty function cell falls back to normal on the device.»
+    /// An empty function cell, which the controller takes as `normal`.
     EmptyFunction,
-    /// «This function text does not exactly match the documented function name.»
+    /// A function cell that is not exactly one of the function names.
     InexactFunction,
-    /// «The function has more parameters than firmware uses.»
+    /// A function with more numbers than it uses.
     ExtraFunctionNumbers,
-    /// «Firmware converts this function parameter with atoi.»
+    /// A number of a function that is not a whole number.
     FunctionNumberNotInteger,
-    /// «Negative function parameters are not preserved by firmware semantics.»
+    /// A negative number of a function.
     FunctionNumberNegative,
-    /// «The first function parameter exceeds its 14-bit storage.»
+    /// A first number of a function that does not fit in its 14 bits (over 16383).
     FunctionNumberTooLarge,
-    /// «The function parameter is outside the proven firmware range.»
+    /// A number of a function outside the range known to work.
     FunctionNumberOutOfRange,
-    /// «A mode preference keeps its value in column C, not B.»
+    /// A setting changed by a mode with its value in column B instead of C.
     ModeSettingInWrongColumn,
-    /// «This mode preference has no value in column C.»
+    /// A setting changed by a mode with no value in column C.
     ModeSettingWithoutValue,
-    /// «A mode preference value is read with atoi and must be a whole number.»
+    /// A setting changed by a mode whose value is not a whole number.
     ModeSettingNotInteger,
-    /// «The device reads this preference through a 32-bit integer.»
+    /// A setting value too large for the controller's 32-bit number.
     SettingTooLarge,
-    /// «The current QuadStick preference catalog does not contain this name.»
+    /// A preference name that is not in the catalogue.
     UnknownSetting,
-    /// «Preferences sheets keep the value in column B, but it is in C.»
+    /// A preference with its value in column C instead of B.
     SettingInWrongColumn,
-    /// «This preference has no value in column B.»
+    /// A preference with no value in column B.
     SettingWithoutValue,
-    /// «This preference is read as a whole number by firmware.»
+    /// A preference value that is not a whole number.
     SettingNotInteger,
-    /// «The value is outside the range proven by the official manager.»
+    /// A preference value outside its range.
     SettingOutOfRange,
-    /// «A toggle value should be 0 or 1.»
+    /// An on/off preference whose value is neither 0 nor 1.
     ToggleNotZeroOrOne,
-    /// «This choice is newer than the values known to this app.»
+    /// A choice value newer than the ones this app knows.
     NewerChoice,
-    /// «This choice is not one of the firmware keyword values.»
+    /// A choice value that is not one of the setting's options.
     UnknownChoice,
-    /// «These preference values are too close or reversed.»
+    /// Two paired preferences in the wrong order or without the margin between them.
     PairedSettingsTooClose,
-    /// «The effective sip/puff thresholds need at least two points between them.»
+    /// Sip or puff thresholds less than 2 points apart.
     ThresholdsTooClose,
-    /// «The first device section could not be found.»
+    /// No sheet the controller recognises (`Profile Name`, `Preferences`, `Infrared`).
     NoDeviceSheet,
-    /// «Rows before the first device sheet are ignored.»
+    /// Rows before the first sheet, which are not read.
     RowsBeforeFirstSheet,
-    /// «The sheet keyword is accepted by the converter but skipped by firmware.»
+    /// A word in column A that this app reads as opening a sheet and the firmware does not, so it skips the sheet.
     InexactSheetKeyword,
-    /// «This row appears after the blank line that ends the mode.»
+    /// A row after the blank line that ends a mode, which is not read.
     RowAfterModeEnd,
-    /// «A quoted cell contains a line break that firmware reads as another row.»
+    /// A cell with a line break, which the controller reads as another row.
     CellLineBreak,
-    /// «The encoded CSV row exceeds the firmware line buffer.»
+    /// A row longer than the controller's line buffer.
     RowTooLongForDevice,
-    /// «The device keyword parser reads at most 63 characters.»
+    /// A cell longer than the 63 characters the controller's keyword reader takes.
     CellTooLong,
-    /// «Firmware stops reading this cell at an unsupported character.»
+    /// A cell with a character at which the controller stops reading it.
     UnsupportedCharacter,
-    /// A validator message that is not in the table (a newer `qcm-config`): its original English text, which the screen
-    /// shows in parentheses after a generic sentence.
-    Unknown { message: String },
 
     // ---------------------------------------- how the controller reads the file ([`crate::format`]): all serious
     /// Row `row` is longer than `max` bytes (`length`): the controller discards the profile and runs the factory one.
@@ -315,16 +308,72 @@ pub enum PrefsReason {
 }
 
 impl From<&Issue> for Problem {
-    /// The code of a validator warning. A message that is not in the table comes out as
-    /// [`ProblemCode::Unknown`], with the original.
+    /// A validator finding as a problem: its code, its cell and how serious it is.
     fn from(i: &Issue) -> Self {
         Self {
             row: cell_row(&i.cell),
             cell: i.cell.clone(),
             is_error: i.severity == Severity::Error,
-            code: validator_code(&i.message).unwrap_or_else(|| ProblemCode::Unknown {
-                message: i.message.clone(),
-            }),
+            code: i.code.into(),
+        }
+    }
+}
+
+impl From<IssueCode> for ProblemCode {
+    /// The code of the same name. The match has no catch-all: a new [`IssueCode`] does not compile until it has its
+    /// [`ProblemCode`] here and its sentence in the interface's catalogs.
+    fn from(code: IssueCode) -> Self {
+        match code {
+            IssueCode::FilenameMissing => Self::FilenameMissing,
+            IssueCode::FilenameUnsafe => Self::FilenameUnsafe,
+            IssueCode::FilenameReserved => Self::FilenameReserved,
+            IssueCode::FilenameTooLong => Self::FilenameTooLong,
+            IssueCode::FilenameIsPrefs => Self::FilenameIsPrefs,
+            IssueCode::FilenameIsDefault => Self::FilenameIsDefault,
+            IssueCode::TooManyModes => Self::TooManyModes,
+            IssueCode::TooManyRows => Self::TooManyRows,
+            IssueCode::ChannelInexact => Self::ChannelInexact,
+            IssueCode::ChannelBothNeedsNewerFirmware => Self::ChannelBothNeedsNewerFirmware,
+            IssueCode::MouseKeyboardUsbOnly => Self::MouseKeyboardUsbOnly,
+            IssueCode::SettingHasNoEffect => Self::SettingHasNoEffect,
+            IssueCode::ValueMeaningChanged => Self::ValueMeaningChanged,
+            IssueCode::BootUsbHidesDrive => Self::BootUsbHidesDrive,
+            IssueCode::ModeUsbHidesDrive => Self::ModeUsbHidesDrive,
+            IssueCode::RowWithoutOutput => Self::RowWithoutOutput,
+            IssueCode::LegacyOutputName => Self::LegacyOutputName,
+            IssueCode::UnknownOutput => Self::UnknownOutput,
+            IssueCode::ResetQuadstickBootloader => Self::ResetQuadstickBootloader,
+            IssueCode::LegacyInputName => Self::LegacyInputName,
+            IssueCode::UnknownInput => Self::UnknownInput,
+            IssueCode::EmptyFunction => Self::EmptyFunction,
+            IssueCode::InexactFunction => Self::InexactFunction,
+            IssueCode::ExtraFunctionNumbers => Self::ExtraFunctionNumbers,
+            IssueCode::FunctionNumberNotInteger => Self::FunctionNumberNotInteger,
+            IssueCode::FunctionNumberNegative => Self::FunctionNumberNegative,
+            IssueCode::FunctionNumberTooLarge => Self::FunctionNumberTooLarge,
+            IssueCode::FunctionNumberOutOfRange => Self::FunctionNumberOutOfRange,
+            IssueCode::ModeSettingInWrongColumn => Self::ModeSettingInWrongColumn,
+            IssueCode::ModeSettingWithoutValue => Self::ModeSettingWithoutValue,
+            IssueCode::ModeSettingNotInteger => Self::ModeSettingNotInteger,
+            IssueCode::SettingTooLarge => Self::SettingTooLarge,
+            IssueCode::UnknownSetting => Self::UnknownSetting,
+            IssueCode::SettingInWrongColumn => Self::SettingInWrongColumn,
+            IssueCode::SettingWithoutValue => Self::SettingWithoutValue,
+            IssueCode::SettingNotInteger => Self::SettingNotInteger,
+            IssueCode::SettingOutOfRange => Self::SettingOutOfRange,
+            IssueCode::ToggleNotZeroOrOne => Self::ToggleNotZeroOrOne,
+            IssueCode::NewerChoice => Self::NewerChoice,
+            IssueCode::UnknownChoice => Self::UnknownChoice,
+            IssueCode::PairedSettingsTooClose => Self::PairedSettingsTooClose,
+            IssueCode::ThresholdsTooClose => Self::ThresholdsTooClose,
+            IssueCode::NoDeviceSheet => Self::NoDeviceSheet,
+            IssueCode::RowsBeforeFirstSheet => Self::RowsBeforeFirstSheet,
+            IssueCode::InexactSheetKeyword => Self::InexactSheetKeyword,
+            IssueCode::RowAfterModeEnd => Self::RowAfterModeEnd,
+            IssueCode::CellLineBreak => Self::CellLineBreak,
+            IssueCode::RowTooLongForDevice => Self::RowTooLongForDevice,
+            IssueCode::CellTooLong => Self::CellTooLong,
+            IssueCode::UnsupportedCharacter => Self::UnsupportedCharacter,
         }
     }
 }
@@ -338,405 +387,78 @@ fn cell_row(cell: &str) -> Option<usize> {
     number.parse().ok().filter(|&n| n > 0)
 }
 
-fn validator_code(message: &str) -> Option<ProblemCode> {
-    TABLE
-        .iter()
-        .find(|(en, _)| *en == message)
-        .map(|(_, code)| code.clone())
-}
-
-/// Validator message -> code. All those of `qcm-config` are there (the tests check it); one that is not comes out as
-/// [`ProblemCode::Unknown`].
-const TABLE: &[(&str, ProblemCode)] = &[
-    (
-        "The first sheet is missing its CSV filename.",
-        ProblemCode::FilenameMissing,
-    ),
-    (
-        "The profile filename is not safe on supported systems.",
-        ProblemCode::FilenameUnsafe,
-    ),
-    (
-        "This filename resolves to a Windows device name.",
-        ProblemCode::FilenameReserved,
-    ),
-    (
-        "The device filename slot holds at most 31 characters.",
-        ProblemCode::FilenameTooLong,
-    ),
-    (
-        "prefs.csv is the device-wide preferences file.",
-        ProblemCode::FilenameIsPrefs,
-    ),
-    (
-        "default.csv is the device fallback configuration.",
-        ProblemCode::FilenameIsDefault,
-    ),
-    (
-        "The device supports only sixteen profile modes.",
-        ProblemCode::TooManyModes,
-    ),
-    (
-        "The device ignores binding rows after the first 128.",
-        ProblemCode::TooManyRows,
-    ),
-    (
-        "The device does not recognize this channel exactly.",
-        ProblemCode::ChannelInexact,
-    ),
-    (
-        "The both channel requires newer firmware.",
-        ProblemCode::ChannelBothNeedsNewerFirmware,
-    ),
-    (
-        "Mouse and keyboard reports do not run on a non-USB channel in current firmware.",
-        ProblemCode::MouseKeyboardUsbOnly,
-    ),
-    (
-        "Current firmware stores this setting but does not act on it.",
-        ProblemCode::SettingHasNoEffect,
-    ),
-    (
-        "This value changed meaning between legacy and current firmware.",
-        ProblemCode::ValueMeaningChanged,
-    ),
-    (
-        "This boot USB emulation removes the mass-storage interface.",
-        ProblemCode::BootUsbHidesDrive,
-    ),
-    (
-        "This USB emulation removes the mass-storage interface while the mode is active.",
-        ProblemCode::ModeUsbHidesDrive,
-    ),
-    (
-        "This binding row has no output.",
-        ProblemCode::RowWithoutOutput,
-    ),
-    (
-        "This is a legacy firmware output alias.",
-        ProblemCode::LegacyOutputName,
-    ),
-    (
-        "This output is not in the documented output vocabulary.",
-        ProblemCode::UnknownOutput,
-    ),
-    (
-        "reset_quadstick restarts the device and can enter the bootloader with push held.",
-        ProblemCode::ResetQuadstickBootloader,
-    ),
-    (
-        "This is a legacy firmware input alias.",
-        ProblemCode::LegacyInputName,
-    ),
-    (
-        "This input is not in the documented input vocabulary.",
-        ProblemCode::UnknownInput,
-    ),
-    (
-        "An empty function cell falls back to normal on the device.",
-        ProblemCode::EmptyFunction,
-    ),
-    (
-        "This function text does not exactly match the documented function name.",
-        ProblemCode::InexactFunction,
-    ),
-    (
-        "The function has more parameters than firmware uses.",
-        ProblemCode::ExtraFunctionNumbers,
-    ),
-    (
-        "Firmware converts this function parameter with atoi.",
-        ProblemCode::FunctionNumberNotInteger,
-    ),
-    (
-        "Negative function parameters are not preserved by firmware semantics.",
-        ProblemCode::FunctionNumberNegative,
-    ),
-    (
-        "The first function parameter exceeds its 14-bit storage.",
-        ProblemCode::FunctionNumberTooLarge,
-    ),
-    (
-        "The function parameter is outside the proven firmware range.",
-        ProblemCode::FunctionNumberOutOfRange,
-    ),
-    (
-        "A mode preference keeps its value in column C, not B.",
-        ProblemCode::ModeSettingInWrongColumn,
-    ),
-    (
-        "This mode preference has no value in column C.",
-        ProblemCode::ModeSettingWithoutValue,
-    ),
-    (
-        "A mode preference value is read with atoi and must be a whole number.",
-        ProblemCode::ModeSettingNotInteger,
-    ),
-    (
-        "The device reads this preference through a 32-bit integer.",
-        ProblemCode::SettingTooLarge,
-    ),
-    (
-        "The current QuadStick preference catalog does not contain this name.",
-        ProblemCode::UnknownSetting,
-    ),
-    (
-        "Preferences sheets keep the value in column B, but it is in C.",
-        ProblemCode::SettingInWrongColumn,
-    ),
-    (
-        "This preference has no value in column B.",
-        ProblemCode::SettingWithoutValue,
-    ),
-    (
-        "This preference is read as a whole number by firmware.",
-        ProblemCode::SettingNotInteger,
-    ),
-    (
-        "The value is outside the range proven by the official manager.",
-        ProblemCode::SettingOutOfRange,
-    ),
-    (
-        "A toggle value should be 0 or 1.",
-        ProblemCode::ToggleNotZeroOrOne,
-    ),
-    (
-        "This choice is newer than the values known to this app.",
-        ProblemCode::NewerChoice,
-    ),
-    (
-        "This choice is not one of the firmware keyword values.",
-        ProblemCode::UnknownChoice,
-    ),
-    (
-        "These preference values are too close or reversed.",
-        ProblemCode::PairedSettingsTooClose,
-    ),
-    (
-        "The effective sip/puff thresholds need at least two points between them.",
-        ProblemCode::ThresholdsTooClose,
-    ),
-    (
-        "The first device section could not be found.",
-        ProblemCode::NoDeviceSheet,
-    ),
-    (
-        "Rows before the first device sheet are ignored.",
-        ProblemCode::RowsBeforeFirstSheet,
-    ),
-    (
-        "The sheet keyword is accepted by the converter but skipped by firmware.",
-        ProblemCode::InexactSheetKeyword,
-    ),
-    (
-        "This row appears after the blank line that ends the mode.",
-        ProblemCode::RowAfterModeEnd,
-    ),
-    (
-        "A quoted cell contains a line break that firmware reads as another row.",
-        ProblemCode::CellLineBreak,
-    ),
-    (
-        "The encoded CSV row exceeds the firmware line buffer.",
-        ProblemCode::RowTooLongForDevice,
-    ),
-    (
-        "The device keyword parser reads at most 63 characters.",
-        ProblemCode::CellTooLong,
-    ),
-    (
-        "Firmware stops reading this cell at an unsupported character.",
-        ProblemCode::UnsupportedCharacter,
-    ),
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The "how to fix it" phrases (`Issue::fix`). `Problem` does not carry them: what has to be
-    /// done goes inside the sentence the interface writes for each code.
-    const FIXES: &[&str] = &[
-        "Review the value.",
-        "Correct the value before installing.",
-        "Choose a known input or leave it blank.",
-        "Start the file with a Profile, Preferences, or Infrared sheet.",
-        "Remove or move those rows.",
-        "Begin the raw cell with the exact firmware sheet keyword.",
-        "Move it above the first true blank line.",
-        "Keep device CSV cells on one physical line.",
-        "Shorten the row below 1024 bytes.",
-        "Shorten the cell to 63 characters or fewer.",
-        "Use only characters the firmware keyword reader accepts.",
-    ];
-
-    const VALIDATION_SOURCE: &str = include_str!("../../../vendor/qcm-config/src/validation.rs");
-    const PARSER_SOURCE: &str = include_str!("../../../vendor/qcm-config/src/parser.rs");
-
-    /// The string literals of a Rust file that look like a sentence (they contain a space and
-    /// end in a period), not counting those of its tests module. Skips `//` comments and
-    /// character literals (`'"'`).
-    fn sentences(source: &str) -> Vec<String> {
-        let code = source.split("#[cfg(test)]").next().unwrap_or(source);
-        let c: Vec<char> = code.chars().collect();
-        let mut output = Vec::new();
-        let mut i = 0;
-        while i < c.len() {
-            match c[i] {
-                '/' if c.get(i + 1) == Some(&'/') => {
-                    while i < c.len() && c[i] != '\n' {
-                        i += 1;
-                    }
-                }
-                '\'' => {
-                    // `'x'` or `'\x'` is a character; otherwise it is a lifetime (`'a`).
-                    if c.get(i + 1) == Some(&'\\') && c.get(i + 3) == Some(&'\'') {
-                        i += 4;
-                    } else if c.get(i + 2) == Some(&'\'') {
-                        i += 3;
-                    } else {
-                        i += 1;
-                    }
-                }
-                '"' => {
-                    let mut s = String::new();
-                    i += 1;
-                    while i < c.len() && c[i] != '"' {
-                        if c[i] == '\\' {
-                            i += 1;
-                        }
-                        if let Some(&ch) = c.get(i) {
-                            s.push(ch);
-                        }
-                        i += 1;
-                    }
-                    i += 1;
-                    if s.contains(' ') && s.ends_with('.') {
-                        output.push(s);
-                    }
-                }
-                _ => i += 1,
+    /// `RowWithoutOutput` -> `row_without_output`: the name the code takes in JSON.
+    fn snake_case(name: &str) -> String {
+        let mut out = String::new();
+        for (i, c) in name.chars().enumerate() {
+            if c.is_ascii_uppercase() && i > 0 {
+                out.push('_');
             }
+            out.push(c.to_ascii_lowercase());
         }
-        output.sort();
-        output.dedup();
-        output
+        out
     }
 
-    /// The messages of the library that have no code (a newer `qcm-config`): they would come out as `unknown`. The list
-    /// must be empty; if it is not, each one gets its code here and its sentence in the catalogs.
+    /// Every validator code has the problem code of the same name, and no two share one.
     #[test]
-    fn every_validator_sentence_has_a_code_or_a_fallback() {
-        let all: Vec<String> = sentences(VALIDATION_SOURCE)
-            .into_iter()
-            .chain(sentences(PARSER_SOURCE))
-            .collect();
-        // That the literal reader works: the two hand-made lists are inside.
-        assert!(all.len() > 50, "{all:#?}");
-        let mut without_code = Vec::new();
-        for f in &all {
-            let in_table = validator_code(f).is_some();
-            let fix = FIXES.contains(&f.as_str());
-            assert!(!(in_table && fix), "«{f}» is in both lists");
-            if !(in_table || fix) {
-                without_code.push(f.clone());
-            }
-        }
-        assert!(
-            without_code.is_empty(),
-            "qcm-config sentences without a code (they would come out as «unknown»): {without_code:#?}"
-        );
-        // And the other way round: nothing in the table or the lists is surplus (a text that qcm-config no longer uses).
-        for f in TABLE.iter().map(|(en, _)| *en).chain(FIXES.iter().copied()) {
-            assert!(
-                all.iter().any(|t| t == f),
-                "«{f}» is no longer in qcm-config"
+    fn every_issue_code_maps_to_the_problem_code_of_its_name() {
+        let mut seen: Vec<ProblemCode> = Vec::new();
+        for code in IssueCode::ALL {
+            let problem = ProblemCode::from(code);
+            let json = serde_json::to_value(&problem).unwrap();
+            assert_eq!(
+                json,
+                serde_json::json!({ "code": snake_case(&format!("{code:?}")) }),
+                "{code:?}"
             );
+            assert!(!seen.contains(&problem), "repeated: {problem:?}");
+            seen.push(problem);
         }
+        assert_eq!(seen.len(), 50);
     }
 
     #[test]
-    fn the_table_repeats_neither_messages_nor_codes() {
-        for (i, (en, code)) in TABLE.iter().enumerate() {
-            assert!(
-                !TABLE[..i].iter().any(|(other, _)| other == en),
-                "repeated: {en}"
-            );
-            assert!(
-                !TABLE[..i].iter().any(|(_, other)| other == code),
-                "repeated code: {code:?}"
-            );
-            assert!(!matches!(code, ProblemCode::Unknown { .. }), "{en}");
-        }
-        assert_eq!(TABLE.len(), 50);
-    }
-
-    #[test]
-    fn gives_the_code_of_what_it_knows_and_the_original_of_the_rest() {
-        let known = Issue::new(
-            Severity::Warning,
-            "A7",
-            "This binding row has no output.",
-            "Review the value.",
-        );
-        let p = Problem::from(&known);
+    fn a_finding_keeps_its_cell_and_its_severity() {
+        let p = Problem::from(&Issue {
+            severity: Severity::Warning,
+            cell: "A7".to_owned(),
+            code: IssueCode::RowWithoutOutput,
+        });
         assert_eq!(p.row, Some(7));
         assert_eq!(p.cell, "A7");
         assert!(!p.is_error);
         assert_eq!(p.code, ProblemCode::RowWithoutOutput);
 
-        let unknown = Issue::new(Severity::Error, "", "Something new.", "Fix it.");
-        let p = Problem::from(&unknown);
+        let p = Problem::from(&Issue {
+            severity: Severity::Error,
+            cell: String::new(),
+            code: IssueCode::NoDeviceSheet,
+        });
         assert_eq!(p.row, None);
         assert!(p.is_error);
-        assert_eq!(
-            p.code,
-            ProblemCode::Unknown {
-                message: "Something new.".to_owned()
-            }
-        );
-        // The original goes, as it is, to what Rust still writes (the log).
-        assert_eq!(p.text(), "Something new.");
+        assert_eq!(p.code, ProblemCode::NoDeviceSheet);
 
-        let generic = Issue::new(Severity::Warning, "C3", "Also new.", "Review the value.");
-        let p = Problem::from(&generic);
-        assert!(!p.is_error);
-        assert_eq!(
-            p.code,
-            ProblemCode::Unknown {
-                message: "Also new.".to_owned()
-            }
-        );
-
-        // The six that talk about the original QuadStick firmware also have their code.
-        for (message, code) in [
-            (
-                "The both channel requires newer firmware.",
-                ProblemCode::ChannelBothNeedsNewerFirmware,
-            ),
-            (
-                "Mouse and keyboard reports do not run on a non-USB channel in current firmware.",
-                ProblemCode::MouseKeyboardUsbOnly,
-            ),
-            (
-                "Current firmware stores this setting but does not act on it.",
-                ProblemCode::SettingHasNoEffect,
-            ),
-            (
-                "This value changed meaning between legacy and current firmware.",
-                ProblemCode::ValueMeaningChanged,
-            ),
-            (
-                "This boot USB emulation removes the mass-storage interface.",
-                ProblemCode::BootUsbHidesDrive,
-            ),
-            (
-                "This USB emulation removes the mass-storage interface while the mode is active.",
-                ProblemCode::ModeUsbHidesDrive,
-            ),
+        // The six about the original QuadStick firmware have their code too.
+        for code in [
+            IssueCode::ChannelBothNeedsNewerFirmware,
+            IssueCode::MouseKeyboardUsbOnly,
+            IssueCode::SettingHasNoEffect,
+            IssueCode::ValueMeaningChanged,
+            IssueCode::BootUsbHidesDrive,
+            IssueCode::ModeUsbHidesDrive,
         ] {
-            let i = Issue::new(Severity::Warning, "C3", message, "Review the value.");
-            assert_eq!(Problem::from(&i).code, code, "{message}");
+            let i = Issue {
+                severity: code.severity(),
+                cell: "C3".to_owned(),
+                code,
+            };
+            let p = Problem::from(&i);
+            assert_eq!(p.row, Some(3));
+            assert_eq!(p.is_error, code.severity() == Severity::Error, "{code:?}");
         }
     }
 
@@ -770,13 +492,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&p).unwrap()["reason"],
             serde_json::json!({"kind": "device_reads_sheet", "row": 3, "cell_text": "Preferencesx"})
-        );
-        assert_eq!(
-            serde_json::to_value(ProblemCode::Unknown {
-                message: "Also new.".to_owned()
-            })
-            .unwrap(),
-            serde_json::json!({"code": "unknown", "message": "Also new."})
         );
     }
 

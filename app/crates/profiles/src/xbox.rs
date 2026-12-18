@@ -9,14 +9,13 @@
 //! reading only the Xbox names. A profile that reaches the profiles folder some other way keeps them until
 //! [`crate::Editing::convert_to_xbox`]; and one copied to the controller without the app (USB drive mode) is not converted.
 //!
-//! The table is explicit. `validation.json` has the two name lists aligned by position only up to
-//! index 28 (they diverge at 29), so translation is not done by position: the test
-//! `the_table_matches_validation_json` checks each pair against both lists.
+//! The table is explicit: the name catalogue ([`sheetfile::vocab::output_platform`]) says which convention each output
+//! name belongs to, but does not pair them. The test `each_pair_is_a_playstation_name_and_its_xbox_partner` checks
+//! every pair against it.
 
-use qcm_config::{ProfileFile, SheetType};
+use sheetfile::{ProfileFile, SheetType};
 
-/// PlayStation -> Xbox pair, which occupy the same position (0 to 28) in the lists of
-/// `validation.json`. `start` has the same name in both.
+/// PlayStation -> Xbox pairs. `start` has the same name in both.
 pub(crate) const PLAYSTATION_TO_XBOX: [(&str, &str); 13] = [
     ("left_1", "left_bumper"),
     ("left_2", "left_trigger"),
@@ -124,16 +123,26 @@ mod tests {
     }
 
     #[test]
-    fn the_table_matches_validation_json() {
-        // Each pair occupies the same position, from 0 to 28, in the PlayStation list and in the
-        // Xbox one of `validation.json`: this is not an assumption.
-        let v = qcm_config::load_validation().unwrap();
+    fn each_pair_is_a_playstation_name_and_its_xbox_partner() {
+        // In the catalogue each PlayStation name of the table is only a PlayStation name and its partner only an Xbox
+        // one; `start`, the same in both, is both: this is not an assumption.
+        use sheetfile::Platform;
+        use sheetfile::vocab::output_platform;
         for (ps, xbox) in PLAYSTATION_TO_XBOX {
-            let pos_ps = v.outputs_ps3.iter().position(|n| n == ps).expect(ps);
-            let pos_xbox = v.outputs_xbox.iter().position(|n| n == xbox).expect(xbox);
-            assert_eq!(pos_ps, pos_xbox, "{ps} / {xbox}");
-            assert!(pos_ps <= 28, "{ps}: position {pos_ps}");
+            if ps == xbox {
+                assert_eq!(output_platform(ps), Some(Platform::Both), "{ps}");
+            } else {
+                assert_eq!(output_platform(ps), Some(Platform::Playstation), "{ps}");
+                assert_eq!(output_platform(xbox), Some(Platform::Xbox), "{xbox}");
+            }
         }
+        assert_eq!(
+            PLAYSTATION_TO_XBOX
+                .iter()
+                .filter(|(ps, xbox)| ps != xbox)
+                .count(),
+            12
+        );
     }
 
     #[test]

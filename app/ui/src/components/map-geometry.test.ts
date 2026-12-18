@@ -1,6 +1,7 @@
 // The controller map's layout: at any window width (900 to 1600 px, which leaves the card between about 570 and 900 px;
 // with zoom, quite a bit less) and with any profile (empty, full with the longest labels
-// that can come up, mixed, or with different top ones), with the system text at its size or up to double: nothing
+// that can come up, mixed, with different top ones, or with the longest behaviour lines under every pill), with the
+// system text at its size or up to double: nothing
 // leaves the canvas, no label overlaps another, the lines neither cross each other nor pass through someone else's label, and
 // the photo does not go below 300 px (or, if the card is so narrow that the labels do not fit at the sides, the labels go below).
 // On the three controllers the map can show (Xbox, DualSense and Switch 2 Pro); the DualSense and the Switch photo do not
@@ -25,6 +26,9 @@ import {
 import { ZONES, PHOTO_HEIGHT, PHOTO_WIDTH, stickSector, LEFT_STICK, ARM } from './map-zones'
 import { CONTROLLERS, type ControllerModel } from './map-controllers'
 import { pathBox, zoneCenter } from './map-press'
+import { ca } from '@/i18n/catalogs/ca'
+import { en } from '@/i18n/catalogs/en'
+import { es } from '@/i18n/catalogs/es'
 
 const NAMES: Record<string, string> = { LS: 'Stick izquierdo', RS: 'Stick derecho', dpad: 'Cruceta', guide: 'Xbox', back: 'Atrás', start: 'Inicio' }
 const nameOf = (id: string) => NAMES[id] ?? id
@@ -32,7 +36,21 @@ const nameOf = (id: string) => NAMES[id] ?? id
 const LONG = '↑ PS2 ▼ Sorbo fuerte +12'
 const row = (output: string, text = LONG, extra: string | null = 'proporcional'): RowEntry => ({ output, text, extra })
 
-type Profile = 'empty' | 'full' | 'mixed' | 'top'
+/**
+ * The widest line a pill can carry below it with a behaviour, in any language: the longest short name of a behaviour
+ * and the longest note («no s’executa»), joined as `Gamepad.tsx` joins them. On a stick or the d-pad it comes after
+ * what that direction does in the game, which can be 40 characters long.
+ */
+const widest = (texts: readonly string[]) => texts.reduce((a, b) => (measureApprox(b, 1) > measureApprox(a, 1) ? b : a))
+const BEHAVIOR_LINE = widest(
+  [en, es, ca].map((c) => {
+    const x = c.xboxController
+    return x.actionBelow(widest(Object.values(c.functions.short)), widest([x.notMounted, x.doesNotRun, x.proportional]))
+  }),
+)
+const ACTION_40 = 'Reload the secondary weapon and aim now!'
+
+type Profile = 'empty' | 'full' | 'mixed' | 'top' | 'behaviour'
 function inputs(profile: Profile, controls: readonly (typeof CONTROLS)[number][] = CONTROLS): ControlEntry[] {
   return controls.map((d) => ({
     id: d.id,
@@ -43,6 +61,8 @@ function inputs(profile: Profile, controls: readonly (typeof CONTROLS)[number][]
         ? []
         : profile === 'full'
           ? d.outputs.map((s) => row(s))
+          : profile === 'behaviour'
+            ? d.outputs.map((s) => row(s, LONG, d.outputs.length > 1 ? `${ACTION_40} · ${BEHAVIOR_LINE}` : BEHAVIOR_LINE))
           : profile === 'top'
             ? // The top ones, very different: Back without a gesture, Xbox short and Start long.
               d.id === 'guide'
@@ -62,7 +82,7 @@ function inputs(profile: Profile, controls: readonly (typeof CONTROLS)[number][]
 const WIDTHS = [308, 408, 540, 551, 552, 567, 568, 611, 700, 800, 900, 1000, 1300, 1600, 2000]
 /** The system text size divided by 16 px: normal, 125 %, 150 % and 200 %. */
 const TEXTS = [1, 1.25, 1.5, 2]
-const PROFILES: Profile[] = ['empty', 'full', 'mixed', 'top']
+const PROFILES: Profile[] = ['empty', 'full', 'mixed', 'top', 'behaviour']
 
 const inside = (r: Rect, a: number, h: number) => r.x >= -0.01 && r.y >= -0.01 && r.x + r.width <= a + 0.01 && r.y + r.height <= h + 0.01
 const overwrites = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -225,6 +245,13 @@ for (const model of Object.values(CONTROLLERS)) {
                 expect(l.y).toBeGreaterThan(f.box.y)
                 expect(l.y).toBeLessThan(f.box.y + f.box.height)
                 expect(measureApprox(l.text, m.fontSizes.pill)).toBeLessThanOrEqual(f.box.width - 14 * text + 0.01)
+              }
+              // The lines below the pill (the note, the behaviour, the action) stay inside their label too, by its alignment.
+              for (const l of f.extra) {
+                const w = measureApprox(l.text, m.fontSizes.extra)
+                const left = c.alignment === 'end' ? l.x - w : c.alignment === 'middle' ? l.x - w / 2 : l.x
+                expect(left, `${c.def.id}: ${l.text}`).toBeGreaterThanOrEqual(c.box.x - 0.01)
+                expect(left + w, `${c.def.id}: ${l.text}`).toBeLessThanOrEqual(c.box.x + c.box.width + 0.01)
               }
             })
           }

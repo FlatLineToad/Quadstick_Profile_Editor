@@ -411,7 +411,7 @@ fn opening_does_not_touch_the_controller() {
     let mut n = b.connected();
     let before = b.sent_count();
     let v = n.open_game(NEW).unwrap();
-    // 23 inputs + 16 tube combinations (the template's 3 combinations among them).
+    // 23 inputs + 16 tube combinations.
     assert_eq!(v.modes[0].rows.len(), 39);
     assert_eq!(b.staged(), Staged::default());
     assert_eq!(b.sent_count(), before, "{:?}", b.sent_from(before));
@@ -1140,27 +1140,27 @@ fn without_steam_a_profile_can_be_created() {
     let mut n = Core::new(paths, Box::new(NoController));
     assert!(n.games().is_empty());
     let v = n.new_standalone_profile(pc("Test")).unwrap();
-    // The v1 rows over the template (profiles).
-    // 23 inputs + 16 tube combinations (the template's 3 combinations among them).
+    // The v1 rows over the template (sheetfile): 23 inputs + 16 tube combinations.
     assert_eq!(v.modes[0].rows.len(), 39);
+    // The 11 gestures the template assigns: the firmware's built-in profile and the side tube changing mode.
     assert_eq!(
         v.modes[0]
             .rows
             .iter()
             .filter(|f| f.output.is_some())
             .count(),
-        19
+        11
     );
-    // All of them run: the template's `touch` row, which the controller does not do, is not carried over.
+    // All of them run: the template only has outputs the controller runs.
     assert_eq!(
         v.modes[0]
             .rows
             .iter()
             .filter(|f| f.output.is_some() && f.supported)
             .count(),
-        19
+        11
     );
-    // The template's three tube combinations are editable rows now: nothing is left fixed.
+    // Nothing is left fixed.
     assert_eq!(v.modes[0].rows.iter().filter(|f| !f.editable).count(), 0);
     assert!(b.paths.profiles.join("Test.csv").is_file());
     assert_eq!(n.open_profile().as_deref(), Some("Test.csv"));
@@ -2039,8 +2039,8 @@ fn importing_replaces_the_working_copy() {
         .unwrap()
         .to_owned();
     let output = row.split(',').next().unwrap();
-    assert_ne!(output, "right_trigger");
-    let changed = row.replacen(output, "right_trigger", 1);
+    assert_ne!(output, "left_bumper");
+    let changed = row.replacen(output, "left_bumper", 1);
     // And an internal name that is not valid for the controller: it is replaced by the PC file's.
     let text = text
         .replace(&row, &changed)
@@ -2059,7 +2059,7 @@ fn importing_replaces_the_working_copy() {
         .iter()
         .find(|f| f.inputs == ["mp_left_puff"])
         .unwrap();
-    assert_eq!(f.output.as_deref(), Some("right_trigger"));
+    assert_eq!(f.output.as_deref(), Some("left_bumper"));
     // It is tried live, with the internal name of the PC file.
     assert!(b.staged().written.contains(&"new.csv".to_owned()));
     assert_eq!(n.save(true).unwrap(), SaveOutcome::Done);

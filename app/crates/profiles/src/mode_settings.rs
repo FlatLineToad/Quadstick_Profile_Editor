@@ -15,8 +15,8 @@
 use std::collections::BTreeMap;
 
 use protocol::Capabilities;
-use qcm_config::{Binding, ProfileFile};
 use serde::Serialize;
+use sheetfile::{Binding, ProfileFile};
 
 use crate::editing::{Editing, mode_sheet};
 use crate::format::controller_cell;

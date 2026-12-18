@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 use protocol::Fitted;
-use qcm_config::{ProfileFile, parse_csv};
+use sheetfile::{ProfileFile, parse_csv};
 
 /// A two-mode profile, written the way this app saves it (commas, UTF-8).
 /// Mode 1: three rows that controller v1 executes and a note containing a comma in column K.

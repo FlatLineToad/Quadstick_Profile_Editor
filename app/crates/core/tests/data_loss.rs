@@ -166,7 +166,7 @@ fn log(n: &mut Core) -> Vec<String> {
 /// "Excel" saves the profile CSV with a different assignment (`mp_left_sip` → `Y`), leaving the others untouched.
 fn edit_outside(csv: &Path) {
     let text = fs::read_to_string(csv).unwrap();
-    let new_value = text.replacen("left_bumper,normal,mp_left_sip", "Y,normal,mp_left_sip", 1);
+    let new_value = text.replacen("left_trigger,normal,mp_left_sip", "Y,normal,mp_left_sip", 1);
     assert_ne!(new_value, text);
     fs::write(csv, new_value).unwrap();
 }

@@ -789,7 +789,7 @@ impl FirmwareUpdate {
             self.note(Level::Info, "the controller has no files to back up");
             return Ok(());
         }
-        let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+        let stamp = crate::clock::compact_utc(crate::clock::utc_now());
         let mut folder = self.backups.join(format!("before-firmware-update.{stamp}"));
         let mut n = 2;
         while folder.exists() {

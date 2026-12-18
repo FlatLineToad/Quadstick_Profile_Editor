@@ -8,15 +8,15 @@
 //! file-name cell (column A of [`ProfileDocument::file_name_cell_row`], which the app manages) is left as it was. The
 //! rest is allowed, even what the controller will not run: that shows as a problem of the profile.
 //!
-//! [`ProfileDocument::file_name_cell_row`]: qcm_config::ProfileDocument::file_name_cell_row
+//! [`ProfileDocument::file_name_cell_row`]: sheetfile::ProfileDocument::file_name_cell_row
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use protocol::Capabilities;
-use qcm_config::vocab::{LEGACY_INPUTS, functions_in_firmware_order};
-use qcm_config::{ProfileFile, SheetType, load_preferences, load_validation};
 use serde::{Deserialize, Serialize};
+use sheetfile::vocab::{LEGACY_INPUTS, functions_in_firmware_order};
+use sheetfile::{ProfileFile, SheetType, load_preferences, load_validation};
 
 use crate::{Editing, GridReason, ProfileError, prefs};
 
@@ -244,7 +244,7 @@ pub(crate) fn edited(
                 return Err(protected());
             }
             // The rows past the end of the sheet go at its end: from there on the pasted rows are consecutive. They and the
-            // cells are put straight into the grid, which is read again once at the end: through `set_cell`, `qcm-config`
+            // cells are put straight into the grid, which is read again once at the end: through `set_cell`, `sheetfile`
             // would read the whole profile again after every cell, and a paste of a few hundred rows took seconds.
             let last = last_row_of_sheet(profile, row);
             let needed = (row + cells.len()).saturating_sub(last + 1);
@@ -314,7 +314,7 @@ fn put(copy: &mut ProfileFile, row: usize, col: usize, value: &str) {
 }
 
 /// Makes `copy` read its grid again, once, after rows and cells were put straight into it, if they changed it. Setting a
-/// cell to what it already has is what makes `qcm-config` read the grid again (and mark the profile as changed); the
+/// cell to what it already has is what makes `sheetfile` read the grid again (and mark the profile as changed); the
 /// cell is column A of the first row that has one.
 fn read_again(profile: &ProfileFile, copy: &mut ProfileFile) -> Result<(), ProfileError> {
     if copy.grid == profile.grid {
@@ -368,7 +368,7 @@ fn insertion_point(profile: &ProfileFile, after: usize) -> usize {
 }
 
 /// The row is a blank line of the kind that ends a mode (no cells, or a single one with only spaces: `is_blank_line` of
-/// `qcm-config` and `blank_line` of `firmware/core/qs_csv.c`). An empty row of two cells (`,`) does not.
+/// `sheetfile` and `blank_line` of `firmware/core/qs_csv.c`). An empty row of two cells (`,`) does not.
 fn ends_the_sheet(row: &[String]) -> bool {
     row.is_empty() || (row.len() == 1 && row[0].trim().is_empty())
 }
@@ -437,7 +437,7 @@ fn grid_error(reason: GridReason) -> ProfileError {
     ProfileError::Grid(reason)
 }
 
-/// `qcm-config` refused a row edit that was already checked: only a row out of the grid makes it refuse.
+/// `sheetfile` refused a row edit that was already checked: only a row out of the grid makes it refuse.
 fn could_not_edit(row: usize) -> ProfileError {
     grid_error(GridReason::NoSuchRow { row: as_u32(row) })
 }
@@ -453,7 +453,7 @@ fn words() -> &'static [Vec<String>] {
     static WORDS: OnceLock<Vec<Vec<String>>> = OnceLock::new();
     WORDS.get_or_init(|| {
         let mut by_column = vec![Vec::new(); COLUMNS];
-        // The catalogue is embedded in `qcm-config`: it does not fail.
+        // The catalogue is embedded in `sheetfile`: it does not fail.
         let Ok(validation) = load_validation() else {
             return by_column;
         };

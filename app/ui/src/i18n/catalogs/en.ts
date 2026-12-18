@@ -340,6 +340,9 @@ export const en = {
     notAWholeNumber: (text: string) => `“${text}” isn’t a whole number: no decimals here.`,
     range: (min: string, max: string, unit: string) =>
       unit === '' ? `From ${min} to ${max}` : `From ${min} to ${max} ${unit}`,
+    // A typed value outside what the control takes (the LED brightness checks it before sending anything).
+    outOfRange: (min: string, max: string, unit: string) =>
+      unit === '' ? `It has to be from ${min} to ${max}.` : `It has to be from ${min} to ${max} ${unit}.`,
     // The «−» and «+» beside a field (on «Avanzado»), with what it changes in lower case: “Lower soft puff threshold…”.
     lower: (what: string) => `Lower ${what}`,
     raise: (what: string) => `Raise ${what}`,
@@ -387,8 +390,8 @@ export const en = {
   credits: {
     button: 'Credits and licenses',
     title: 'Credits and licenses',
+    statement: 'All the application’s code is GPL-3.0-or-later; the libraries it uses and some images keep their license and author.',
     app: 'The app is free software under the GNU General Public License, version 3 or any later version, which allows sharing and changing it on its terms. This is its notice, and below it the license:',
-    qcm: 'The code that reads, checks and writes the profiles comes from the Quadstick Config Manager, by Brizly, and is used under its MIT license. This is its text:',
     close: 'Close',
     iconsTitle: 'Icons',
     icons: 'The D-pad icons in “Controller” are by Mustofa Bayu, from Noun Project, which asks for this attribution:',
@@ -1257,6 +1260,28 @@ export const en = {
       less_than: 'The output is on while the pressure is below the set percentage.',
       duty: 'The output turns on and off with the set period; the more pressure, the longer it stays on.',
     },
+    /**
+     * Said under the help of «Toggle»: a game that already toggles the action and a profile that toggles it too need two
+     * gestures for each change.
+     */
+    toggleTwice: 'If the game itself can already toggle this action, turn toggling on in only one of the two places: with both, each change takes two gestures.',
+    /**
+     * The behaviour in a few words, on the controller drawings: under the pill of a button and after the outputs of a
+     * mouthpiece gesture. One per function except `normal`, which shows nothing.
+     */
+    short: {
+      toggle: 'Toggle',
+      pulse: 'Pulse',
+      repeat: 'Repeat',
+      force_off: 'Force off',
+      delay_on: 'Delay on',
+      tap: 'Tap',
+      delay_off: 'Delay off',
+      delayed_latch: 'Latch',
+      greater_than: 'Above %',
+      less_than: 'Below %',
+      duty: 'Duty cycle',
+    } as Record<string, string>,
     params: {
       pulse: ['Length of each pulse (ms)', 'Number of pulses'],
       repeat: ['Times per second', 'Initial wait (ms)'],
@@ -1269,6 +1294,132 @@ export const en = {
       less_than: ['Turns on below (%)'],
       duty: ['Period (ms)'],
     } as Record<string, string[]>,
+    /**
+     * The behavior guide: the «?» next to the selector opens it (`BehaviorGuide`), and `tools/behaviors-doc.mjs` writes the
+     * same texts into the README. One entry per function: what it does, when it helps, an example (a game action, never a
+     * game title), what its drawing shows (the drawing's text alternative, through `guideTimeline`) and one explanation per
+     * parameter, in the order of `params`. The «Toggle» entry is followed by `toggleTwice` on screen and in the README.
+     */
+    guide: {
+      normal: {
+        what: 'The output is on while the gesture lasts and turns off as soon as it ends, like a button held down.',
+        when: 'For most actions: the game sees the button pressed for exactly as long as the gesture lasts.',
+        example: 'Aim down the sights for as long as a sip lasts.',
+        drawing: 'In every case, the output turns on when the gesture starts and turns off when it ends.',
+        params: [],
+      },
+      toggle: {
+        what: 'Each gesture switches the output: the first one turns it on and the next one turns it off. Between gestures, the output stays as it is, so nothing has to be held.',
+        when: 'For an action that stays on for a long time, so the gesture does not have to be held all along.',
+        example: 'Crouch with one puff and stand up again with the next.',
+        drawing: 'A short gesture and a long gesture each turn the output on, and it stays on. With two short gestures, the first turns it on and the second turns it off.',
+        params: [],
+      },
+      pulse: {
+        what: 'Each gesture gives a set number of presses, each of a set length, with a pause of the same length between them. The presses start with the gesture and go on even if it ends sooner; holding the gesture longer does not add more.',
+        when: 'For games that want a quick press rather than a held button, or a double press that is hard to time.',
+        example: 'One puff that gives two quick presses, for a double jump.',
+        drawing: 'Every gesture, short or long, gives one press of 0.1 s when it starts.',
+        params: ['How long each press lasts, and also the pause between two presses.', 'How many presses each gesture gives.'],
+      },
+      repeat: {
+        what: 'While the gesture lasts, the output turns on and off again and again, a set number of times per second, and it stops when the gesture ends. With an initial wait, the output first stays on for that time, like a held button, and then starts repeating.',
+        when: 'For an action that needs many quick presses in a row.',
+        example: 'Keep firing a single-shot weapon for as long as a puff lasts.',
+        drawing: 'The short gesture gives two presses. The long gesture gives a press every 0.1 s until it ends.',
+        params: ['The number of presses in each second.', 'How long the output stays on before it starts repeating; with 0, it repeats from the start.'],
+      },
+      force_off: {
+        what: 'Once the gesture has been held for the set time, the output stays off for as long as it lasts, whatever the other gestures of that output do, and a toggle that had left it on is canceled. It only acts on the gestures that come before it in the profile, and it never turns the output on. Its drawing has one more row, “Other gestures”, which keeps the output on the whole time, so the effect can be seen.',
+        when: 'To make sure an action is off, for example to cancel a toggle without having to remember whether it is on.',
+        example: 'Stop sprinting with a sip, even if sprinting was toggled on with another gesture.',
+        drawing: 'One more row, “Other gestures”, keeps the output on the whole time. The output turns off while each gesture lasts, and comes back on when it ends.',
+        params: ['How long the gesture has to be held before the output is forced off; with 0, it is forced off at once.'],
+      },
+      delay_on: {
+        what: 'The output only turns on if the gesture lasts longer than the delay; releasing it sooner cancels it, so a short gesture does nothing. After the delay, the output can stay on while the gesture lasts, toggle, or give one press of a set length.',
+        when: 'For an action that must not happen by accident: a short or stray gesture does nothing.',
+        example: 'Throw a grenade only after a puff held for one second.',
+        drawing: 'The short gestures do nothing. The long gesture turns the output on 1 s after it starts, until it ends.',
+        params: [
+          'How long the gesture has to last before the output turns on.',
+          'What the output does after the delay: with 0, it stays on while the gesture lasts; with 1, it toggles; with any other value, it gives one press of that many milliseconds.',
+        ],
+      },
+      tap: {
+        what: 'A gesture shorter than the set time counts as a tap: when it ends, the output gives one press of a set length. A longer gesture does nothing, so the same gesture held longer can do something else.',
+        when: 'To share one gesture between two actions: a quick tap for one, and the same gesture held, with “Delay before turning on”, for the other.',
+        example: 'A quick sip reloads, and a long sip opens the map.',
+        drawing: 'Each short gesture gives a press of 0.1 s just after it ends. The long gesture gives nothing.',
+        params: ['The longest a gesture can last and still count as a tap.', 'How long the press lasts after the tap; with 1, it toggles the output instead.'],
+      },
+      delay_off: {
+        what: 'The output turns on with the gesture and stays on for the set time after it ends. A new gesture within that time keeps it on.',
+        when: 'For an action that has to last a little longer than the gesture, or to join quick gestures into one long press.',
+        example: 'Keep sprinting for one second after a puff ends.',
+        drawing: 'The output stays on 1 s longer than each gesture. With two short gestures close together, it stays on from the first one until 1 s after the second.',
+        params: ['How long the output stays on after the gesture ends.'],
+      },
+      delayed_latch: {
+        what: 'The output is on while the gesture lasts. If the gesture is held for the set time, the output latches and stays on after it ends. The next gesture unlatches it: the output turns off when that gesture ends.',
+        when: 'To make one gesture do two things: short, it works as a held button; long, it leaves the action on.',
+        example: 'A short puff walks forward while it lasts, and a long one keeps walking until the next puff.',
+        drawing: 'The short gestures work as usual. The long gesture latches the output, which stays on until the end of the drawing.',
+        params: ['How long the gesture has to be held for the output to latch.'],
+      },
+      greater_than: {
+        what: 'The output turns on when the gesture goes above the set percentage and turns off when it falls back. With a second, lower percentage, it only turns off below that one, so a pressure that wavers around the first one does not switch it on and off again and again. For a tube, 0 % is the hard threshold and 100 % is the maximum; for the joystick, it is how far it is pushed.',
+        when: 'To give a second action to a strong gesture, or to the end of the joystick travel.',
+        example: 'Sprint only when the joystick is pushed past 90 %.',
+        drawing: 'The pressure rises from 0 to 100 % and falls back. The output is on while the pressure is above 50 %.',
+        params: ['The percentage above which the output turns on.', 'The percentage below which it turns off again; with 0, the first one is used.'],
+      },
+      less_than: {
+        what: 'The output is on while the gesture stays below the set percentage, and turns off when it reaches it. It is on at rest too, with no gesture at all. For a tube, 0 % is the hard threshold and 100 % is the maximum; for the joystick, it is how far it is pushed.',
+        when: 'For an action that has to be on except when the gesture is strong, or the joystick is pushed far.',
+        example: 'Hold the walk key while the joystick is pushed less than halfway, so small pushes walk and big ones run.',
+        drawing: 'The pressure rises from 0 to 100 % and falls back. The output is on at rest, turns off when the pressure reaches 50 %, and comes back on when it falls below it.',
+        params: ['The percentage below which the output is on.'],
+      },
+      duty: {
+        what: 'While the gesture lasts, the output turns on once in every period and stays on for part of it: the stronger the gesture, the longer, from 0.1 s up to the whole period. A key that is only on or off then has a gradual effect, like a trigger.',
+        when: 'To get a gradual effect from a button or a key that can only be on or off.',
+        example: 'Press the move-forward key for longer in each period the stronger the puff is, so a light puff moves slowly and a strong one faster.',
+        drawing: 'The pressure rises from 0 to 100 % and falls back. With a period of 1 s, only three periods fit: the output is on for 0.1 s in the first, for most of the second and for less than half of the third.',
+        params: ['How long each period lasts.'],
+      },
+    } as Record<string, { what: string; when: string; example: string; drawing: string; params: string[] }>,
+    guideTitle: 'How each behavior works',
+    guideIntro: 'The behavior of a gesture says what its output does over time. Each drawing shows a gesture above and what the output does below.',
+    /** Under the guide's intro, in the dialog only: the guide opens from a row of the profile and must not seem to edit it. */
+    guideReadOnly: 'This only explains: nothing here changes the profile.',
+    /** The accessible name of the «?» button next to the «Behavior» selector. */
+    guideOpen: 'Explain the behaviors',
+    /** The accessible name of the list of behaviors in the guide. */
+    guideList: 'Behaviors',
+    guideWhat: 'What it does',
+    guideWhen: 'When it helps',
+    guideExample: 'Example',
+    guideSettings: 'Settings',
+    guideNoSettings: 'It has no settings.',
+    /** Under each setting of the guide: what the controller uses if its box is left empty. `unit` carries its no-break space. */
+    guideDefault: (value: string, unit: string) => `Left empty, the controller uses ${value}${unit}.`,
+    /** The rows of a drawing: the gesture above, the output below, and for «Force off» a row that keeps the output on. */
+    guideGesture: 'Gesture',
+    guideOutput: 'Output',
+    guideOthers: 'Other gestures',
+    /** The cases each drawing shows, by the name of `behavior-timelines.json`. */
+    guideScenarios: {
+      short: 'Short gesture (0.2 s)',
+      long: 'Long gesture (1.5 s)',
+      double: 'Two short gestures',
+      ramp: 'Pressure from 0 to 100 % and back',
+    } as Record<string, string>,
+    /** A mark of the time axis of the drawings. */
+    guideSeconds: (seconds: number) => `${seconds} s`,
+    /** The text alternative of a drawing: its behavior's name and what the drawing shows (`guide[…].drawing`). */
+    guideTimeline: (name: string, drawing: string) => `Drawing of “${name}” over 3 seconds, with the gesture above and the output below. ${drawing}`,
+    guideClose: 'Close',
   },
 
   gestureSelector: {
@@ -1840,8 +1991,6 @@ export const en = {
     row_too_long_for_device: 'This row is over 1023 bytes, the most the controller reads at once: shorten it.',
     cell_too_long: 'This cell is over 63 characters and the controller only reads the beginning: shorten it.',
     unsupported_character: 'This cell has a character the controller doesn’t read, and it stops reading there: it’s better to use only letters without accents, digits and simple symbols.',
-    unknown: (isError: boolean, message: string) =>
-      isError ? `Error in the profile (${message})` : `Warning about the profile (${message})`,
     row_too_long: (row: number, max: number, length: number) =>
       `Row ${row} is over ${max} bytes (${length}), the most the controller reads at once, so the controller doesn’t use this profile and runs the factory one instead: shorten that row in the profile file (for example, the note in column K).`,
     device_prefs_sheet_only: (row: number, cellText: string, seenAs: SeenAs) =>

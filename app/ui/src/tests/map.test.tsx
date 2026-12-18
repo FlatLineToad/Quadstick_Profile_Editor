@@ -288,6 +288,63 @@ describe('the labels', () => {
   })
 })
 
+describe('the behaviour of each gesture (the «Function» column), at hand on the drawing', () => {
+  /** The lines under a pill, joined with a space (a long one may wrap). */
+  const below = (c: Element | null) => [...c!.querySelectorAll('.map-extra')].map((l) => l.textContent).join(' ')
+
+  it('a toggle row says «Conmutar» under its pill, and its button says it after the gesture', () => {
+    const { chip, zone } = mount([f('mp_left_sip', 'A', { function: 'toggle' }), f('mp_center_puff', 'B')])
+    expect(below(chip('A'))).toBe(es.functions.short.toggle)
+    expect(zone('A')).toHaveAttribute('aria-label', es.xboxController.buttonAria('A', `Sorbo fuerte · izquierdo, ${es.functions.short.toggle}`))
+    // The gesture is still written on the pill: the behaviour goes below it, not instead of it.
+    expect([...chip('A')!.querySelectorAll('.map-pill-text')].map((l) => l.textContent).join(' ')).toBe('Izquierdo ▼ Sorbo fuerte')
+  })
+
+  it('a normal row shows nothing new, on the drawing or in the button name', () => {
+    const { chip, zone } = mount([f('mp_left_sip', 'A', { function: 'toggle' }), f('mp_center_puff', 'B')])
+    expect(chip('B')!.querySelectorAll('.map-extra')).toHaveLength(0)
+    expect(zone('B')).toHaveAttribute('aria-label', es.xboxController.buttonAria('B', 'Soplo fuerte · central'))
+  })
+
+  it('a function the controller does not know shows no behaviour', () => {
+    const { chip, zone } = mount([f('mp_left_sip', 'A', { function: 'sideways' })])
+    expect(chip('A')!.querySelectorAll('.map-extra')).toHaveLength(0)
+    expect(zone('A')).toHaveAttribute('aria-label', es.xboxController.buttonAria('A', 'Sorbo fuerte · izquierdo'))
+  })
+
+  it('the behaviour goes before the note: «Repetir · proporcional» on a trigger with a hard gesture', () => {
+    const { chip, zone } = mount([f('mp_right_puff', 'left_trigger', { function: 'repeat' })])
+    expect(below(chip('left_trigger'))).toBe(`${es.functions.short.repeat} · ${es.xboxController.proportional}`)
+    expect(zone('left_trigger').getAttribute('aria-label')).toContain(`${es.functions.short.repeat}, ${es.xboxController.proportional}`)
+  })
+
+  it('on a stick direction that already says what it does in the game, both texts appear: the action first', () => {
+    const { chip, zone } = mount([f('mp_left_puff_soft', 'left_joy_up', { function: 'toggle', action: 'correr' })])
+    expect(below(chip('left_joy_up'))).toBe(`correr · ${es.functions.short.toggle}`)
+    expect(zone('left_joy_up').getAttribute('aria-label')).toContain(es.functions.short.toggle)
+  })
+
+  it('it is the behaviour of the first gesture, as the pill is; the others are counted, as before', () => {
+    const { chip, zone } = mount([f('mp_left_sip', 'A', { function: 'delay_off' }), f('mp_center_puff', 'A')])
+    expect(below(chip('A'))).toBe(es.functions.short.delay_off)
+    expect(zone('A')).toHaveAttribute('aria-label', es.xboxController.buttonAria('A', `Sorbo fuerte · izquierdo, ${es.functions.short.delay_off}, y 1 más`))
+  })
+
+  it('on the DualSense and the Switch drawings too', () => {
+    for (const controller of ['dualsense', 'switch'] as const) {
+      render(
+        <AppContext.Provider value={context()}>
+          <ControllerMap rows={[f('mp_left_sip', 'A', { function: 'toggle' })]} chosen={null} onChoose={() => {}} controller={controller} />
+        </AppContext.Provider>,
+      )
+      const drawing = document.querySelector(`svg[data-controller="${controller}"]`)!
+      expect(below(drawing.querySelector('[data-chip="A"]')), controller).toBe(es.functions.short.toggle)
+      expect(drawing.querySelector('[data-output="A"]')!.getAttribute('aria-label'), controller).toContain(es.functions.short.toggle)
+      cleanup()
+    }
+  })
+})
+
 describe('the buttons, for the keyboard and screen readers', () => {
   it('they are 25 real buttons, one per output, with its name, in reading order', () => {
     const { drawing } = mount(PROFILE)

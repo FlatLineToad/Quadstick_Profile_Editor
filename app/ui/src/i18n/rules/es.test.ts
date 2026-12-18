@@ -218,7 +218,7 @@ const EXCEPTIONS: Record<string, string[]> = {
   'homograph of a second person: here it is a noun': [
     'ajustes', 'cifras', 'comas', 'copias', 'cuentas', 'detalles', 'flechas', 'luces', 'muestras', 'nombres', 'perfiles', 'pruebas', 'valores',
   ],
-  'adverb, preposition, article or determiner': ['además', 'antes', 'atrás', 'demás', 'después', 'entonces', 'esas', 'las', 'mientras', 'más', 'todas', 'tres'],
+  'adverb, preposition, article or determiner': ['además', 'algunas', 'antes', 'atrás', 'demás', 'después', 'entonces', 'esas', 'las', 'mientras', 'más', 'todas', 'tres'],
   'first or third person, or singular noun': ['ajuste', 'este', 'esté', 'existe', 'inglés', 'límite', 'preajuste'],
   'adverb or interrogative with an accented final vowel (it is not voseo)': ['ahí', 'aquí', 'así', 'qué'],
   'noun or third person that ends like a voseo with the pronoun attached («guardalo»), without being one': ['equivale'],

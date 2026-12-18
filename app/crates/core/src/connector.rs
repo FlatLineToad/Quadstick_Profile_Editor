@@ -21,9 +21,9 @@ pub enum SearchOutcome {
     /// always because another program has it open (the bench web page, a serial monitor). Carries the
     /// port name (`COM5`) to report it.
     Busy { port: String },
-    /// None of ours, but an original QuadStick is plugged in (its USB product id): it is said, it is not
-    /// configured.
-    OriginalQuadStick { pid: u16 },
+    /// None of ours, but an original QuadStick is plugged in (its USB vendor and product ids): it is said, it is
+    /// not configured.
+    OriginalQuadStick { vid: u16, pid: u16 },
 }
 
 /// Gives an open transport to the controller, if there is one. [`crate::Core::poll`] calls it when no
@@ -81,7 +81,10 @@ impl Connector for SerialConnector {
             return find_original_quadsticks()
                 .first()
                 .map_or(SearchOutcome::NoController, |q| {
-                    SearchOutcome::OriginalQuadStick { pid: q.pid }
+                    SearchOutcome::OriginalQuadStick {
+                        vid: q.vid,
+                        pid: q.pid,
+                    }
                 });
         };
         match SerialTransport::open(&port.name) {

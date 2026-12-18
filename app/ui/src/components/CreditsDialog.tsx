@@ -1,11 +1,11 @@
 // «Créditos y licencias», from the sidebar: whose code the app carries and under which license. Licenses are legal texts,
 // not ours to translate: they go as they are, in English, in every language.
 //
-// · First the app's own license: it is free software, GPL-3.0-or-later since 2026-12-11 (`app/LICENSE`). Its notice (the
+// · First the statement that all the app's code is GPL-3.0-or-later, and that the libraries and some images keep their own
+//   license and author (the same sentence as `app/CREDITS.md` and `app/README.md`).
+// · Then the app's own license: it is free software, GPL-3.0-or-later since 2026-12-11 (`app/LICENSE`). Its notice (the
 //   copyright, that there is no warranty and that it can be shared on the license's terms) and the license itself, which
 //   the GPL asks a program with a user interface to show.
-// · The library that reads, checks and writes the profiles is a copy of the Quadstick Config Manager's (`vendor/qcm-config/`,
-//   MIT, © 2025 Brizly): its `LICENSE` goes first, read from the copy itself when the interface is built.
 // · The d-pad icons of «Mando» (`src/assets/dpad/`, drawn by `TestBench.tsx`) are “gamepad”, by Mustofa Bayu, from Noun
 //   Project: their attribution, word for word as each SVG asks for it, and the icons' own pages (`../CREDITS.md`).
 // · The controller firmware the .exe carries to install it (`app/firmware/`): a separate program, under the GPL. Its
@@ -15,7 +15,6 @@
 //   part, and `npm run build` runs it before every .exe: the lists are what that .exe carries.
 import { useId } from 'react'
 import { ChevronRight } from 'lucide-react'
-import qcmLicense from '../../../vendor/qcm-config/LICENSE?raw'
 import noticesJson from '@/generated/third-party-notices.json?raw'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -32,12 +31,9 @@ version.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.`
-/** Where the original is. Data, the same in every language. Without the scheme: the interface carries no address it
- *  could fetch (`tests/security.test.ts`), and this one is only to be read and copied. */
-const QCM_URL = 'github.com/Bbrizly/Quadstick-Config-Manager'
-
 /** The attribution the d-pad icons ask for, in every language as it is written in them. The pages are written without
- *  the scheme, like `QCM_URL`: at rest, up, right, down and left. */
+ *  the scheme: the interface carries no address it could fetch (`tests/security.test.ts`), and these are only to be read
+ *  and copied. At rest, up, right, down and left. */
 const NOUN_ATTRIBUTION = 'Created by Mustofa Bayu from Noun Project'
 const NOUN_ICONS = ['7052567', '7052437', '7052427', '7052094', '7052082'].map((id) => `thenounproject.com/icon/gamepad-${id}/`)
 
@@ -128,14 +124,11 @@ export function CreditsDialog({ open, onClose }: { open: boolean; onClose(): voi
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t.credits.title}</DialogTitle>
-          <DialogDescription className="text-foreground">{t.credits.app}</DialogDescription>
+          <DialogDescription className="text-foreground">{t.credits.statement}</DialogDescription>
         </DialogHeader>
+        <p className="text-sm">{t.credits.app}</p>
         <LicenseText text={APP_NOTICE} className="grid gap-2 rounded-md border bg-muted p-3 text-sm select-text" />
         <NoticeGroups groups={[{ license: app.license, packages: [{ name: app.name, version: app.version }], text: app.text }]} />
-        <p className="text-sm">{t.credits.qcm}</p>
-        {/* Plain text, not a link: the app opens nothing on the network. It can be selected and copied. */}
-        <p className="font-mono text-sm break-all select-text">{QCM_URL}</p>
-        <LicenseText text={qcmLicense} className="grid gap-3 rounded-md border bg-muted p-3 text-sm select-text" />
         <section aria-labelledby={iconsId} className="grid gap-3">
           <h3 id={iconsId} className="text-base font-semibold">
             {t.credits.iconsTitle}

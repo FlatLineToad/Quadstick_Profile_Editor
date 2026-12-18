@@ -1,7 +1,7 @@
 //! The controller preferences that v1 edits, with their ranges and their order.
 //!
 //! The names are QuadStick's. The ranges, the unit and the default value come from
-//! `preferences.json` (the `qcm-config` catalogue); if that file gives no range, the one set
+//! `settings.json` (the catalogue of `sheetfile`); if that file gives no range, the one set
 //! by the design is used: `percent` from 0 to 100, `milliseconds` from 0 to 10000 and the joystick from 0 to 100.
 //! The label belongs to the app, in English (it is only used in the log).
 //!
@@ -11,8 +11,8 @@
 
 use std::sync::OnceLock;
 
-use qcm_config::{Grid, ProfileFile, write_csv};
 use serde::{Deserialize, Serialize};
+use sheetfile::{Grid, ProfileFile, write_csv};
 
 use crate::ProfileError;
 use crate::sensitivity;
@@ -44,8 +44,8 @@ pub enum PrefOrigin {
 }
 
 /// How many points there must be, at minimum, between the soft and the hard threshold, and between the
-/// hard one and the maximum **of the preferences** (`prefs.csv`): **2**. It comes from the `qcm-config` validator
-/// ("at least two points"), that is, from QuadStick's own tool; the firmware is less demanding
+/// hard one and the maximum **of the preferences** (`prefs.csv`): **2**. It comes from the validator
+/// ([`sheetfile`], `ThresholdsTooClose`), which keeps the rule of QuadStick's own tool; the firmware is less demanding
 /// (its gap, [`FIRMWARE_GAP`](crate::advanced), is 1 point), but a `prefs.csv` that QMP
 /// would not accept is not written from here either. It is not the same rule as the gap between the thresholds
 /// of the advanced settings.
@@ -135,7 +135,7 @@ pub(crate) struct Def {
 pub(crate) fn defs() -> &'static [Def] {
     static DEFS: OnceLock<Vec<Def>> = OnceLock::new();
     DEFS.get_or_init(|| {
-        let catalog = qcm_config::load_preferences().unwrap_or_default();
+        let catalog = sheetfile::load_preferences().unwrap_or_default();
         V1.iter()
             .map(|&(name, label, fallback)| {
                 let json = catalog.iter().find(|p| p.name == name);
@@ -670,7 +670,7 @@ mod tests {
     fn the_catalog_matches_the_fallback_table() {
         // If `preferences.json` changes a default value, this test warns that the fallback
         // table has fallen behind.
-        let catalog = qcm_config::load_preferences().unwrap();
+        let catalog = sheetfile::load_preferences().unwrap();
         for &(name, _, fallback) in &V1 {
             let p = catalog.iter().find(|p| p.name == name).expect(name);
             assert_eq!(

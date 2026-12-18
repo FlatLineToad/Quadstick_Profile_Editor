@@ -1,6 +1,6 @@
 //! The editing model of a profile and of the controller preferences.
 //!
-//! Editing is **lossless**: it works on the `qcm-config` document (the raw grid of
+//! Editing is **lossless**: it works on the `sheetfile` document (the raw grid of
 //! the CSV), so the notes in column K, the rows this controller does not run and everything
 //! the editor does not edit stay as they were. Every edit command says which mode it is about
 //! (counting from 1, as the app shows them: the N-th `Profile Name` sheet), and in it only the
@@ -13,8 +13,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use crate::format::CONTROLLER_WHITESPACE;
 use protocol::{Capabilities, Fitted, MODE_CHANGE_OUTPUTS};
-use qcm_config::{Binding, NOTE_COLUMN, ProfileFile, SheetType};
 use serde::Serialize;
+use sheetfile::{Binding, NOTE_COLUMN, ProfileFile, SheetType};
 
 use crate::advanced::{
     AdvancedEditing, AdvancedReport, AdvancedRow, GeneralPrefs, GroupView, app_only_sheet,

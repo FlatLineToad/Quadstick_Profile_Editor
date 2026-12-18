@@ -317,10 +317,10 @@ npm run build:demo # the same, with the mock-up (to show it without Tauri)
 
 ## Licenses
 
-**“Credits and licenses”** (`src/components/CreditsDialog.tsx`, from the sidebar) first shows the app's own notice and
-license, the GPL-3.0-or-later (`../LICENSE`, since 2026-12-11: the GPL asks a program with a user interface to show them;
-the generator below reads it with the `.exe`'s name and version), then the MIT license of the Quadstick Config Manager
-(`../vendor/qcm-config/LICENSE`), the attribution of the D-Pad icons of “Controller” (Mustofa Bayu, Noun Project; see
+**“Credits and licenses”** (`src/components/CreditsDialog.tsx`, from the sidebar) first says that all the app's code is
+GPL-3.0-or-later and that the libraries and some images keep their license and author (since 2026-12-18), then shows the
+app's own notice and license (`../LICENSE`, since 2026-12-11: the GPL asks a program with a user interface to show them;
+the generator below reads it with the `.exe`'s name and version), the attribution of the D-Pad icons of “Controller” (Mustofa Bayu, Noun Project; see
 [`../CREDITS.md`](../CREDITS.md)), the controller firmware it carries, if any (GPL, since 2026-12-11), and then **the
 notices of the other libraries that go inside the `.exe`**, Rust and JavaScript (219 on 2026-12-10). MIT, BSD, ISC, Zlib, Unicode, Apache and MPL require their notice in
 every copy of the program, and the `.exe` is one.

@@ -179,7 +179,7 @@ fn if_the_controller_reads_the_mode_1_cell_as_another_sheet_the_text_says_so() {
     }
 }
 
-/// A ` Profile Name` cell with a leading space and a filled B does not open a sheet for the app (`qcm-config`
+/// A ` Profile Name` cell with a leading space and a filled B does not open a sheet for the app (`sheetfile`
 /// looks at it untrimmed), which sees mode 1 further down; the writer removes the space and the controller runs that sheet. The text
 /// has to point at that row, not at "an earlier row" than the mode 1 that is seen.
 #[test]
@@ -214,7 +214,7 @@ fn a_preferences_sheet_before_mode_1_closes_at_the_blank_line() {
 
 /// Midway through mode 1, a row whose A cell **starts** with `Preferences` or `Infrared` without being
 /// exactly that word, with an empty B, opens another sheet for the controller (`qs_csv.c`: prefix and empty B), and the controller ends
-/// mode 1 there: that row and the ones below it are not executed. The app (`qcm-config`) does not read it as a keyword and shows it
+/// mode 1 there: that row and the ones below it are not executed. The app (`sheetfile`) does not read it as a keyword and shows it
 /// as one more row of mode 1. The controller does not use the factory one, but what is shown is not what it executes.
 #[test]
 fn a_row_the_controller_reads_as_another_sheet_in_the_middle_of_mode_1_is_an_error() {
@@ -430,7 +430,7 @@ fn with_sheet(key: &str) -> String {
 }
 
 /// The profile's preferences sheets must be read the same by the app (`SheetType::Preferences` from
-/// `qcm-config`: the whole word, case-insensitive) and by the controller (`type_of` in `qs_csv.c`: it must **start** with
+/// `sheetfile`: the whole word, case-insensitive) and by the controller (`type_of` in `qs_csv.c`: it must **start** with
 /// `Preferences`, with that capital). Otherwise the sensitivity shown is not the one the controller applies.
 #[test]
 fn a_preferences_sheet_the_app_reads_and_the_controller_does_not_is_an_error() {
@@ -710,7 +710,7 @@ fn imports(text: &str) -> (String, profiles::ImportReport) {
 
 #[test]
 fn import_marks_as_an_error_what_the_controller_would_replace_with_the_factory_one() {
-    // The channel: `qcm-config` does not flag it (bluetooth is valid on a QuadStick), but this controller does not execute mode 1 that way.
+    // The channel: the validator does not flag it (bluetooth is valid on a QuadStick), but this controller does not execute mode 1 that way.
     let (text, report) = imports(&profile("Profile Name", "bluetooth", ""));
     let errors: Vec<&Problem> = report.problems.iter().filter(|p| p.is_error).collect();
     assert_eq!(errors.len(), 1, "{:?}", report.problems);
@@ -722,7 +722,7 @@ fn import_marks_as_an_error_what_the_controller_would_replace_with_the_factory_o
 
 #[test]
 fn import_does_not_repeat_what_the_validator_already_said_about_the_long_row_or_the_keyword() {
-    // An extra row: a single serious line (the firmware's, which measures with the `\r`), not also the `qcm-config` one.
+    // An extra row: a single serious line (the firmware's, which measures with the `\r`), not also the validator's.
     let note = "n".repeat(1010);
     let (_, report) = imports(&profile(
         "Profile Name",
@@ -787,7 +787,7 @@ fn import_reports_the_keyword_of_another_mode_the_controller_does_not_read_as_a_
 
 #[test]
 fn a_row_of_1022_bytes_is_not_marked_on_import() {
-    // `qcm-config` measures the row with the `\r\n` (1022 + 2 > 1023) and counted it as long; the firmware reads it (1022 + the `\r`).
+    // The validator measures the row with the `\r\n` (1022 + 2 > 1023) and counted it as long; the firmware reads it (1022 + the `\r`).
     let prefix = "B,normal,mp_center_sip,,,,,,,,";
     let note = "n".repeat(1022 - prefix.len());
     let (text, report) = imports(&profile(

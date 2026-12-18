@@ -33,6 +33,9 @@ function sliderCaption(control: Element): string | null {
   if (heading) return heading.textContent ?? ''
   const fromSensitivity = control.closest('[data-sensitivity]')?.querySelector('p')
   if (fromSensitivity) return fromSensitivity.textContent ?? ''
+  // The LED brightness: its label above names the slider and the field next to it.
+  const fromLed = control.closest('[data-led-brightness]')?.querySelector('label')
+  if (fromLed) return fromLed.textContent ?? ''
   for (let e: Element | null = control; e && e.tagName !== 'MAIN'; e = e.parentElement) {
     const before = e.previousElementSibling
     if (before?.tagName === 'P') return before.textContent ?? ''

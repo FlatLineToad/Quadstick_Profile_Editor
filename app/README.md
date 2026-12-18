@@ -9,10 +9,15 @@ The protocol with the controller is in [`PROTOCOL.md`](PROTOCOL.md).
 
 | Folder | What it is |
 |---|---|
-| `crates/` | the Rust core, without Tauri: `protocol`, `link` (serial port), `simulator` (simulated controller), `profiles`, `games` (Steam) and `core` (ties it all together) |
-| `vendor/qcm-config/` | the QuadStick format library (MIT, © 2025 Brizly), copied with its origin; the app shows its license in “Credits and licenses”, in the sidebar |
+| `crates/` | the Rust core, without Tauri: `protocol`, `link` (serial port), `simulator` (simulated controller), `sheetfile` (the QuadStick profile format: CSV, `.xlsx`, name catalogue and validation), `profiles`, `games` (Steam) and `core` (ties it all together) |
 | `src-tauri/` | the thin Tauri layer (`configurator`): commands, events and the background threads. [`README`](src-tauri/README.md) |
 | `ui/` | the interface (React + Vite). [`README`](ui/README.md) |
+
+## License
+
+All the application's code is GPL-3.0-or-later; the libraries it uses and some images keep their license and
+author (see Credits and licenses). The license text is in [`LICENSE`](LICENSE) and the details are in
+[`CREDITS.md`](CREDITS.md); the app shows them in “Credits and licenses”, in the sidebar.
 
 ## Building the `.exe` (Windows 10 or 11, 64-bit)
 
@@ -66,9 +71,8 @@ mock-up or the made-up data) and embeds it.
   “Discard” brings it back as long as it has not been saved; the only mode cannot be removed). To go from one mode to another there is a “Mode” category
   in the output selector: “Go to the next mode” (`increment_mode`) and “Go back to the previous mode” (`decrement_mode`). The
   sensitivity belongs to the whole profile, not to each mode. **What is not done:** reordering the modes, choosing their channel (USB or Bluetooth)
-  or giving each mode different settings. **Known limit:** exporting to `.xlsx` and importing again loses a `"` inside any
-  cell (the `.xlsx` reader of `vendor/qcm-config`, which is not touched), so a mode name with quotation marks keeps them in the CSV
-  but not through Excel; none of the 316 factory profiles of the QuadStick has a `"` inside a cell.
+  or giving each mode different settings. A mode name with quotation marks also keeps them when exporting to `.xlsx` and importing
+  again (since 2026-12-18: the `.xlsx` reader of `crates/sheetfile` decodes `&quot;`; the one before lost them).
 - **Updating the firmware without buttons** (since 2026-11-20; ⚠️ **not tested on a board**). The app carries inside the
   `.exe` the v1 firmware of each board (`firmware/`, not included in this copy: a build from it carries none, and only
   “Install from a file…” works) and in “Controller” it shows the version and the partition (A or B)

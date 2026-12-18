@@ -5,7 +5,8 @@
 //
 // The combinations card lists only the ones in use (16 rows would not fit); its panel lists them all, to give one a gesture.
 // A gesture with several outputs is still one row of its card, with its outputs one after another («RT · LB»); with
-// only one, it says what that button does in the game too («LT (apuntar)»).
+// only one, it says what that button does in the game too («LT (apuntar)»). A behaviour other than the normal one goes
+// last, in words («LT (apuntar) · Conmutar»): with several outputs, only when they all have it.
 //
 // Each row and each card title is a button that chooses the part: its panel opens beside the map, in the editor. The
 // lines are only for looking (`aria-hidden`), and the tube's colour is never the only mark: its name is written.
@@ -24,7 +25,7 @@ import { shortGesture } from '@/logic/controller'
 import { byGesture } from '@/logic/gesture-rows'
 import { briefLabel, inputLabel, inputsLabel, TUBES } from '@/logic/labels'
 import { useGameController } from '@/components/useGameController'
-import type { SensorPS } from '@/logic/map'
+import { shownBehavior, type SensorPS } from '@/logic/map'
 import { useTelemetrySelection } from '@/logic/telemetry'
 import { useTexts } from '@/i18n/state'
 
@@ -140,6 +141,10 @@ export function DeviceMap({ rows, fitted, chosen, onChoose, live = true }: Props
                   const r = mine[0]
                   const outputs = mine.filter((f) => f.output !== null)
                   const buttons = mine.flatMap((f) => (f.output === null ? [] : [briefLabel(f.output, kind)]))
+                  // The behaviour, if every output of the gesture has the same one: with different ones the line would have
+                  // to say which goes with which, and the panel already does.
+                  const behaviors = new Set(outputs.map(shownBehavior))
+                  const behavior = behaviors.size === 1 ? [...behaviors][0] : null
                   // A combination says its tubes too («Sorbo fuerte · izquierdo + central»): its card holds four of them.
                   const label = part === 'combinations' ? shortGesture(input) : inputLabel(input).text.split(' · ')[0]
                   const direction = /_(sip|puff)(_soft)?$/.exec(input)?.[1]
@@ -175,6 +180,11 @@ export function DeviceMap({ rows, fitted, chosen, onChoose, live = true }: Props
                                 never cut: button and action go to a second line of the row, to the right, and break there if they must.
                                 With several outputs only the buttons go: the panel says each one's action. */}
                             {outputs.length === 1 && r.action && <span className="font-normal text-muted-foreground">{` (${r.action})`}</span>}
+                            {behavior && (
+                              <span data-behavior={behavior} className="font-normal text-muted-foreground">
+                                {` · ${t.functions.short[behavior]}`}
+                              </span>
+                            )}
                           </span>
                         )}{' '}
                         <span className="sr-only">{partName(t, part)}</span>

@@ -1,9 +1,10 @@
 // The controller's general LED brightness (`brightness` of its `prefs.csv`), in «Controller» under the two buttons of
 // «Calibrate». It works with no profile open: it is the controller's value, for every game.
 //
-// A slider with «−» and «+», with the look of a sensitivity setting (`PrefControl`) but without a field to type in. Each change
-// is shown on the controller at once, as provisional (at most one send every 150 ms, with the latest value), and saved 600 ms
-// after the last one, the same with the pointer and with the arrows of the keyboard: the flash is not written at every step. If
+// A slider with «−» and «+» and a field to type the number in, with the look of a sensitivity setting (`PrefControl`). Each
+// change (slider, buttons or field) is shown on the controller at once, as provisional (at most one send every 150 ms, with
+// the latest value), and saved 600 ms after the last one, the same with the pointer and with the arrows of the keyboard: the
+// flash is not written at every step. If
 // the control goes away with a change waiting (another screen), it is saved at once; closing the app saves it too, and waits
 // for every send on its way (`holdLedBrightness`), because the process ends without unmounting anything. The sends go one
 // after the other, in order; a provisional one that a newer change overtook while it waited is not sent.
@@ -20,8 +21,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { NumberField } from '@/components/NumberField'
 import { useAppState } from '@/state'
 import { clamp, step } from '@/logic/prefs'
+import { capitalize } from '@/logic/text'
 import { useFormatters, useTexts } from '@/i18n/state'
 
 /** While the slider moves, at most one provisional send every this many ms. */
@@ -47,6 +50,8 @@ export function LedBrightness() {
   const [put, setPut] = useState<number | null>(null)
   /** The last value the controller said: without a controller the slider stays there, off. */
   const [known, setKnown] = useState<number | null>(null)
+  /** What the field says is wrong with what was typed (drawn under the whole row, as in `PrefControl`). */
+  const [fieldError, setFieldError] = useState<string | null>(null)
   if (brightness && brightness.value !== known) setKnown(brightness.value)
   /** The value of the last change. */
   const latest = useRef(0)
@@ -134,23 +139,17 @@ export function LedBrightness() {
   const name = fmt.lowercase(t.controller.ledBrightness)
   const full = value === null ? 0 : ((clamp(value, MIN, MAX) - MIN) / (MAX - MIN)) * 100
   const helpId = `${id}-help`
+  const fieldErrorId = `${id}-field-error`
+  const percent = (t.sensitivity.units.percent ?? '').trim()
   const ownId = `${id}-own`
   const underTestId = `${id}-under-test`
   const describedBy = [underTest ? underTestId : null, own !== null ? ownId : null, helpId].filter(Boolean).join(' ')
 
   return (
     <div className="grid gap-1" data-led-brightness>
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-medium">
-          {t.controller.ledBrightness}
-        </label>
-        {/* The slider says it too (`aria-valuetext`): here it is only for the eye. */}
-        {shown !== null && (
-          <span aria-hidden="true" className="text-sm tabular-nums">
-            {shown}
-          </span>
-        )}
-      </div>
+      <label htmlFor={id} className="text-sm font-medium">
+        {t.controller.ledBrightness}
+      </label>
       <div className="flex items-start gap-1">
         <Button
           variant="secondary"
@@ -184,7 +183,33 @@ export function LedBrightness() {
         >
           <Plus aria-hidden="true" />
         </Button>
+        {/* The number, to read it and to type it: the same change as the slider (shown at once, saved 600 ms later). */}
+        <NumberField
+          compact
+          label={t.controller.ledBrightness}
+          accessibleName={t.sensitivity.valueAria(capitalize(t.controller.ledBrightness))}
+          value={value ?? MIN}
+          min={MIN}
+          max={MAX}
+          step={STEP}
+          integer
+          unit={percent}
+          disabled={disabled || value === null}
+          describedBy={describedBy}
+          separateError={{ id: fieldErrorId, onChange: setFieldError }}
+          onApply={(v) => {
+            // A value outside 0-100 % sends nothing (`change` would clamp it to the end, which is not what was typed).
+            if (v < MIN || v > MAX) return (t) => t.field.outOfRange(String(MIN), String(MAX), percent)
+            change(v)
+            return null
+          }}
+        />
       </div>
+      {fieldError && (
+        <p id={fieldErrorId} role="alert" className="rounded-md bg-error-surface px-2.5 py-1.5 text-xs wrap-anywhere text-error-text">
+          {capitalize(fieldError)}
+        </p>
+      )}
       {underTest && (
         <p id={underTestId} className="rounded-md bg-info-surface px-2.5 py-1.5 text-xs text-info-text">
           {t.controller.ledBrightnessUnderTest}

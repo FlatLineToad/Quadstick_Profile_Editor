@@ -16,14 +16,14 @@
 //!   case). The channel of the other modes does not count here.
 //!
 //! [`profile_problems`] and [`prefs_problems`] state it in English (for the log), row by row, with what to do. Also, mode 1
-//! as the app sees it (the first profile sheet according to `qcm-config`) has to be the one the firmware reads: otherwise the controller
+//! as the app sees it (the first profile sheet according to `sheetfile`) has to be the one the firmware reads: otherwise the controller
 //! runs the factory one (it finds none) or **another mode** that is not the one shown, which is also a problem. And it has
 //! to **end** where the firmware ends it: if the firmware closes it earlier (a row that for it opens
 //! another sheet), the rows below are seen in mode 1 and the controller does not run them. The firmware runs up to 16 modes,
 //! so from mode 2 on the two have to number them the same ([`mode_divergence`]): otherwise a row that changes mode takes the
 //! controller to a different one from the one shown.
 
-use qcm_config::{ProfileFile, SheetType};
+use sheetfile::{ProfileFile, SheetType};
 
 use crate::modes::MAX_MODES;
 use crate::{OpenedSheet, PrefsReason, Problem, ProblemCode, SeenAs};
@@ -80,8 +80,8 @@ pub(crate) struct ReadSheet {
     pub(crate) end: Option<usize>,
 }
 
-/// A sheet as the app sees it (`qcm-config`, on the working copy): its type, the row (from 1) of its keyword
-/// and the row where it closes it, with the rules of `find_section_starts` and `parse_sheet` in `qcm-config`: the first blank line
+/// A sheet as the app sees it (`sheetfile`, on the working copy): its type, the row (from 1) of its keyword
+/// and the row where it closes it, with the rules of `sheet_starts` in `sheetfile`: the first blank line
 /// from its fourth row, or the keyword of the next sheet; `None` if it reaches the end. The rows it shows of
 /// it are those in between.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,7 +93,7 @@ pub(crate) struct SeenSheet {
 
 /// The sheets of `profile` as the app sees them, in order ([`SeenSheet`]).
 pub(crate) fn seen_sheets(profile: &ProfileFile) -> Vec<SeenSheet> {
-    // `is_blank_line` of `qcm-config`: the row has no cells, or has just one and it is whitespace.
+    // `is_blank_line` of `sheetfile`: the row has no cells, or has just one and it is whitespace.
     let blank = |f: &Vec<String>| f.is_empty() || (f.len() == 1 && f[0].trim().is_empty());
     let sheets = &profile.document.sheets;
     sheets
@@ -451,9 +451,9 @@ pub(crate) fn profile_problems(text: &str, profile: &ProfileFile) -> Vec<Problem
 }
 
 /// The preferences sheets the controller reads (`type_of` in `qs_csv.c`: the A cell **starts** with `Preferences`, with that
-/// capitalisation) versus those the app reads (`SheetType::Preferences` in `qcm-config`: the whole word, ignoring
+/// capitalisation) versus those the app reads (`SheetType::Preferences` in `sheetfile`: the whole word, ignoring
 /// case): where they do not match. The controller applies their values row by row (`on_pref`, all sheets) and the
-/// app shows them (those of `qcm-config`), so they have to be the same sheets and end on the same row.
+/// app shows them (those of `sheetfile`), so they have to be the same sheets and end on the same row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PreferencesDifference {
     /// The controller reads the sheet of this row as preferences, and the app does not.
@@ -1175,7 +1175,7 @@ mod tests {
         assert!(text.ends_with("uses the factory profile."), "{}", text);
     }
 
-    /// ONE table of cases for the TWO readers. The app (`seen_sheets`, on `qcm-config`) and the controller (`read`, like
+    /// ONE table of cases for the TWO readers. The app (`seen_sheets`, on `sheetfile`) and the controller (`read`, like
     /// `qs_csv.c`) close the first sheet of a file each in its own way, and on purpose: the controller also opens a sheet
     /// where the app does not (`Preferences2`), and that is why it closes it one row earlier. Each case states both answers, so a
     /// change in either reader (or in the search range of the blank line) shows up here with the file

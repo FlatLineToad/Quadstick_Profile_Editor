@@ -1,6 +1,6 @@
 //! What the controller does with **every** mode of a profile and with each of its rows.
 //!
-//! [`walk`] goes through the modes the app shows (`qcm-config`) and pairs each one, by the row of its keyword, with the
+//! [`walk`] goes through the modes the app shows (`sheetfile`) and pairs each one, by the row of its keyword, with the
 //! profile sheet the firmware reads there ([`format::read`], a copy of `qs_parse`). From the firmware it takes the number
 //! of the mode, its channel and the row where it ends it; each row of the mode then goes through [`evaluate`], like mode 1
 //! always did. What it imitates is `on_sheet` and `on_binding` of `firmware/core/qs_run.c` (and `handle_row` of
@@ -16,8 +16,8 @@
 //!   mode is not what the app shows ([`ModeState::Misread`]).
 
 use protocol::{Capabilities, Fitted};
-use qcm_config::{ProfileFile, SheetType};
 use serde::Serialize;
+use sheetfile::{ProfileFile, SheetType};
 
 use crate::RowReason;
 use crate::format::{self, SheetKind};
@@ -195,7 +195,7 @@ mod tests {
     use crate::RowReason;
     use crate::format::{self, Divergence, SheetKind, mode_divergence};
     use protocol::{Capabilities, Fitted};
-    use qcm_config::ProfileFile;
+    use sheetfile::ProfileFile;
 
     const ALL: Fitted = Fitted {
         ps: [true; 4],
@@ -438,7 +438,7 @@ mod tests {
     fn a_mode_the_controller_does_not_read_shifts_the_numbering() {
         let text = three_usb_modes().replacen("Profile Name,,Two", "profile Name,,Two", 1);
         let p = ProfileFile::load(&text);
-        // `qcm-config` opens `profile …` whatever its case; the firmware only `Profile…`.
+        // `sheetfile` opens `profile …` whatever its case; the firmware only `Profile…`.
         let l = format::read(text.as_bytes());
         assert_eq!(
             l.sheets
@@ -503,7 +503,7 @@ mod tests {
         );
     }
 
-    /// ` Profile X,foo`: the firmware strips the space and opens a sheet; `qcm-config` does not open it (space in front and
+    /// ` Profile X,foo`: the firmware strips the space and opens a sheet; `sheetfile` does not open it (space in front and
     /// B filled). The text is used as it is, without the writer, which might strip the space.
     #[test]
     fn a_trailing_sheet_only_the_controller_sees() {

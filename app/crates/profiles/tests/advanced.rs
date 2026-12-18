@@ -10,7 +10,7 @@ use profiles::{
     Origin, ParamCode, ParamKind, PrefScope, ProfileError, ResetScope, groups, params,
 };
 use protocol::Capabilities;
-use qcm_config::ProfileFile;
+use sheetfile::ProfileFile;
 
 // ---------------------------------------------------------------------------- helpers
 
@@ -1727,15 +1727,15 @@ fn the_general_values_come_from_the_preferences_of_an_editing() {
 
 #[test]
 fn a_preference_the_firmware_does_not_accept_is_not_general() {
-    // `qs_run.c` only accepts soft 5-100, hard 10-100, maximum 10-100, delay 100-3000, maximum
-    // deflection 10-50 and minimum 0-20: what is outside is ignored and the factory value applies.
+    // `qs_run.c` only accepts soft 5-100, hard 1-100, maximum 10-100, delay 100-3000, maximum
+    // deflection 10-100 and minimum 0-100: what is outside is ignored and the factory value applies.
     let p = prefs(&[
         ("sip_puff_threshold_soft", 4),
-        ("sip_puff_threshold", 9),
+        ("sip_puff_threshold", 0),
         ("sip_puff_maximum", 101),
         ("sip_puff_delay_soft", 99),
         ("joystick_deflection_maximum", 9),
-        ("joystick_deflection_minimum", 21),
+        ("joystick_deflection_minimum", 101),
     ]);
     let e = AdvancedEditing::new();
     for k in [

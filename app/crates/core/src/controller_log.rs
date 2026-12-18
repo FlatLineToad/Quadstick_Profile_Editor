@@ -302,10 +302,7 @@ fn version(word: u32) -> String {
 
 /// Milliseconds since 1970 as a UTC date to the second.
 fn utc_ms(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms).map_or_else(
-        || format!("{ms}ms"),
-        |d| d.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
-    )
+    crate::clock::from_unix_ms(ms).map_or_else(|| format!("{ms}ms"), crate::clock::iso_utc)
 }
 
 fn hex(data: &[u8]) -> String {
@@ -407,7 +404,7 @@ impl Core {
             "# Controller event log · {} · {} entries · read {}",
             self.controller_identity(),
             entries.len(),
-            chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ")
+            crate::clock::iso_utc(crate::clock::utc_now())
         );
         let _ = writeln!(text, "{DATE_NOTE}");
         for l in lines(&entries) {

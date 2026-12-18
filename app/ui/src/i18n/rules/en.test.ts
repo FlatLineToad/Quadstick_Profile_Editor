@@ -197,8 +197,6 @@ describe('sentence case in titles, buttons and labels (§6.3)', () => {
     'End', 'Enter', 'Space', 'Lock', 'Screen', 'Down', 'Ctrl', 'Shift', 'Alt',
     // The second word of the QuadStick sheet keyword “Profile Name”, quoted as it has to be written in the file (`problems.*`).
     'Name',
-    // The program whose code the app carries, “Quadstick Config Manager”, and its author, in the credits (`credits.qcm`).
-    'Config', 'Manager', 'Brizly',
     // The author of the d-pad icons, Mustofa Bayu, and where they come from, Noun Project (`credits.icons`).
     'Mustofa', 'Bayu', 'Noun', 'Project',
     // The license of the app and of the firmware it carries, the “GNU General Public License” (`credits.app`, `credits.firmware`).
@@ -350,8 +348,7 @@ describe('glossary: the replaced words do not come back (README §2.5)', () => {
     { regex: /\bthumbsticks?\b/i, use: 'stick' },
     { regex: /\b(shoulder button|directional pad|cross pad)\b/i, use: 'bumper; D-pad' },
     { regex: /\bmini[- ]?jack\b/i, use: '“Output jack” (the group), “the OUT 1 jack”' },
-    // Not inside the name of the program whose code the app carries, “Quadstick Config Manager” (`credits.qcm`).
-    { regex: /(?<!Quadstick )\b(config|configs|configuration)\b/i, use: 'profile; settings' },
+    { regex: /\b(config|configs|configuration)\b/i, use: 'profile; settings' },
     { regex: /\b(deadzone|dead-zone)\b/i, use: 'dead zone' },
     { regex: /\b(tresh|threshh)old/i, use: 'threshold' },
     { regex: /\b(can ?not be met|can’t be met|honou?r)\b/i, use: '“Can’t be used”' },
