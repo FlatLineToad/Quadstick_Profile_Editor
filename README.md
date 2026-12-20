@@ -36,6 +36,8 @@ then *Run anyway*. Each release gives the file's SHA-256, to check that the down
 There is no installer and no automatic update: to update, download the new `qpe.exe` and replace the old one. Your
 profiles are kept, because they are in your Documents folder, not next to the `.exe`.
 
+What changed in each version is in the [changelog](CHANGELOG.md).
+
 ## What it's for
 
 A profile is a CSV file: each row says which **output** of the controller (a button, a stick direction, a key, a mode
