@@ -1,5 +1,5 @@
 // What the sheet's pieces share and isn't a component: its columns, where its active cell is, its tabs' ids, where a finding is,
-// which row «Insertar fila» added and where a row went after an edit.
+// which row «Insertar fila» added and where a row went after an edit, if it is still there.
 import type { Finding } from '@/api/generated/Finding'
 import type { Severity } from '@/api/generated/Severity'
 import type { SheetRow } from '@/api/generated/SheetRow'
@@ -62,7 +62,8 @@ export function findingColumn(f: Finding): number | null {
 }
 
 const emptyRow = (r: SheetRow | undefined) => r !== undefined && r.cells.every((c) => c === '')
-const sameRow = (a: SheetRow, b: SheetRow) => a.cells.length === b.cells.length && a.cells.every((v, i) => v === b.cells[i])
+/** Whether two rows hold the same, whatever their numbers. */
+export const sameRow = (a: SheetRow, b: SheetRow) => a.cells.length === b.cells.length && a.cells.every((v, i) => v === b.cells[i])
 
 /**
  * The CSV row of the row «Insertar fila» added after row `asked`, from the sheet's rows before and after the edit; `null` if
@@ -89,11 +90,11 @@ export function insertedRow(before: readonly SheetRow[], after: readonly SheetRo
 }
 
 /**
- * Where row `row` of `before` is in `after`, the same sheet's rows after an edit that may have added, taken out or moved rows
- * (an undo): the CSV row of the same row, matched by what it holds (the longest common run of the two lists). A row that
- * changed or went is placed by its neighbours: in the place it had between the rows matched around it, or the one now in its
- * place, or the last one. A row with nothing equal around it, but equal to a single row left over in `after`, moved there.
- * `null` if `row` is not in `before` or `after` has no rows.
+ * Where row `row` of `before` is in `after`, the same rows after an edit that may have added, taken out or moved some (an
+ * undo): the CSV row of the same row, matched by what it holds (the longest common run of the two lists). A row that changed
+ * is placed by its neighbours: in the place it had between the rows matched around it. A row with nothing equal around it,
+ * but equal to a single row left over in `after`, moved there. `null` if the row was taken out (there are fewer rows than
+ * before between its neighbours: never the neighbour's number), or if `row` is not in `before`.
  */
 export function followRow(before: readonly SheetRow[], after: readonly SheetRow[], row: number): number | null {
   const from = before.findIndex((r) => r.row === row)
@@ -128,6 +129,7 @@ export function followRow(before: readonly SheetRow[], after: readonly SheetRow[
   while (q < n && match[q] < 0) q++
   const lo = p >= 0 ? match[p] + 1 : 0
   const hi = q < n ? match[q] - 1 : m - 1
-  if (lo <= hi) return after[Math.min(lo + (from - p - 1), hi)].row
-  return after[q < n ? match[q] : m - 1].row
+  // Fewer rows than before in the gap: one of them went, and it can't be told which one stayed.
+  if (hi - lo + 1 < q - p - 1) return null
+  return after[lo + (from - p - 1)].row
 }

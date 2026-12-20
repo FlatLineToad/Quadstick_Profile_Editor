@@ -21,6 +21,7 @@ use sheetfile::{ProfileFile, SheetType};
 
 use crate::RowReason;
 use crate::format::{self, SheetKind};
+use crate::grid::as_u32;
 use crate::importer::{Verdict, evaluate, is_assignment};
 
 /// The profile sheets the firmware loads as modes (`QS_MAX_MODES` in `firmware/core/qs_run.h`).
@@ -74,11 +75,6 @@ pub(crate) struct Walk {
     /// With this text the controller would discard the profile and run the factory one ([`format::uses_factory`]). The
     /// verdicts of the rows are still what `qs_load` does with each one.
     pub uses_factory_profile: bool,
-}
-
-/// `n` as the `u32` of a reason; the limits here are small.
-fn as_u32(n: usize) -> u32 {
-    u32::try_from(n).unwrap_or(u32::MAX)
 }
 
 /// What the controller does with every mode of `profile` and with each of its rows. `text` is the CSV of `profile` as it

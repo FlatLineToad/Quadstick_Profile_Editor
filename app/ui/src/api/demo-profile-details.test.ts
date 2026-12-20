@@ -221,3 +221,22 @@ describe('the profile details in the mock-up', () => {
     expect(await api.slots()).toMatchObject({ unsaved: false })
   })
 })
+
+describe('deleting a profile in the mock-up', () => {
+  it('takes the file, its details and its game away, and asks about the open one’s changes like the core', async () => {
+    const { api } = newDemo()
+    await api.newStandaloneProfile(details('Mario', 'switch', DEMO_COVER_IMAGE))
+    await api.assign(await rev(api), 1, 'mp_left_puff', 'dpad_N')
+    await expect(api.deleteProfile('mario.csv', false)).rejects.toMatchObject({ kind: 'pending_changes' })
+    expect(await api.openProfile()).toBe('Mario.csv')
+    expect(await api.deleteProfile('mario.csv', true)).toMatch(/\\backups\\Mario\.deleted\..*\.csv$/)
+    expect(await api.openProfile()).toBeNull()
+    expect(await api.hasChanges()).toBe(false)
+    expect((await api.standaloneProfiles()).map((p) => p.file)).toEqual(['Puff_tests.csv'])
+    expect(await api.profileCover('Mario.csv')).toBeNull()
+
+    await api.deleteProfile('Arbol_de_Cristal.csv', false)
+    expect((await api.games()).find((g) => g.appid === 2100120)).toMatchObject({ has_profile: false, file: null })
+    await expect(api.deleteProfile('Arbol_de_Cristal.csv', false)).rejects.toMatchObject({ kind: 'io' })
+  })
+})

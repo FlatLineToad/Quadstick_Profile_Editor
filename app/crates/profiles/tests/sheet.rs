@@ -334,7 +334,7 @@ fn a_broken_channel_is_allowed_and_shown() {
 }
 
 #[test]
-fn infrared_and_unknown_sheets_get_their_own_tab() {
+fn the_infrared_and_preferences_sheets_get_their_own_tab() {
     let v = view(&Editing::new(WITH_INFRARED, None).unwrap());
     assert_eq!(
         v.sheets
@@ -490,6 +490,87 @@ fn a_row_typed_in_the_preferences_sheet_the_app_made_is_not_removed_with_it() {
         e.profile_csv()
     );
     assert_ne!(e.profile_csv(), original);
+}
+
+#[test]
+fn a_note_above_the_rows_of_the_preferences_sheet_the_app_made_is_not_removed_with_it() {
+    // Its first three rows (the keyword, the file name and the captions) can be typed in too: with a note there, the sheet
+    // is the user's also after saving, when the app looks again at whose it is.
+    for offset in 0..3 {
+        let mut e = Editing::new(PROFILE, None).unwrap();
+        e.set_pref("sip_puff_threshold_soft", 15, PrefScope::Game)
+            .unwrap();
+        let keyword = ProfileFile::load(&e.profile_csv())
+            .grid
+            .iter()
+            .position(|r| r.first().is_some_and(|c| c == "Preferences"))
+            .unwrap()
+            + 1;
+        e.edit_sheet(&GridOp::SetCell {
+            row: u32::try_from(keyword).unwrap() + offset,
+            col: 10,
+            value: "keep me".to_owned(),
+        })
+        .unwrap();
+        e.clear();
+        e.reset_pref("sip_puff_threshold_soft", PrefScope::Game)
+            .unwrap();
+        let csv = e.profile_csv();
+        assert!(
+            csv.contains("Preferences") && csv.contains("keep me"),
+            "row {offset} of the sheet:\n{csv}"
+        );
+        assert!(!csv.contains("sip_puff_threshold_soft"), "{csv}");
+    }
+}
+
+#[test]
+fn a_row_of_commas_does_not_end_the_preferences_sheet() {
+    // The controller goes on reading after `,,,`: so does the app, for what is in the sheet and for whose the sheet is.
+    let with_sheet = |rows: &str| {
+        format!("{PROFILE}\nPreferences\n\nPreference,Value,Units,Description\n{rows}")
+    };
+    let reset = |e: &mut Editing, name: &str| e.reset_pref(name, PrefScope::Game).unwrap();
+    // Only the app's rows, with one of commas between them: the sheet goes with the last one, the commas included.
+    let mut e = Editing::new(
+        &with_sheet("sip_puff_threshold_soft,15,percent,\n,,,\nmouse_speed,150,,\n"),
+        None,
+    )
+    .unwrap();
+    reset(&mut e, "sip_puff_threshold_soft");
+    assert!(e.profile_csv().contains("mouse_speed,150"));
+    reset(&mut e, "mouse_speed");
+    assert_eq!(
+        e.profile_csv(),
+        Editing::new(PROFILE, None).unwrap().profile_csv()
+    );
+    // A note (column K) after the commas is in the sheet: the sheet is not only the app's, and stays with it.
+    let mut e = Editing::new(
+        &with_sheet("sip_puff_threshold_soft,15,percent,\n,,,\n,,,,,,,,,,keep me\n"),
+        None,
+    )
+    .unwrap();
+    reset(&mut e, "sip_puff_threshold_soft");
+    let csv = e.profile_csv();
+    assert!(
+        csv.contains("Preferences") && csv.contains("keep me"),
+        "{csv}"
+    );
+}
+
+#[test]
+fn the_preferences_sheet_goes_after_a_blank_line_even_if_the_file_ends_in_commas() {
+    let mut e = Editing::new(&format!("{PROFILE},,,\n"), None).unwrap();
+    let original = e.profile_csv();
+    e.set_pref("sip_puff_threshold_soft", 15, PrefScope::Game)
+        .unwrap();
+    let after = lines(&e.profile_csv());
+    let keyword = after.iter().position(|l| l == "Preferences").unwrap();
+    assert_eq!(after[keyword - 1], "", "{after:?}");
+    // Removing it leaves the file as it was, with its row of commas.
+    e.reset_pref("sip_puff_threshold_soft", PrefScope::Game)
+        .unwrap();
+    assert_eq!(e.profile_csv(), original);
 }
 
 #[test]

@@ -22,7 +22,7 @@ mod xlsx_read;
 mod xlsx_write;
 
 pub use csv::{Grid, parse as parse_csv, write as write_csv};
-pub use document::{Binding, ModeSheet, ProfileDocument, SheetType};
+pub use document::{Binding, ModeSheet, ProfileDocument, SheetType, is_blank_line};
 pub use issue::{Issue, IssueCode, Severity};
 pub use profile::{NOTE_COLUMN, ProfileFile};
 pub use settings::{PreferenceDefinition, PreferenceEditor, load_preferences};

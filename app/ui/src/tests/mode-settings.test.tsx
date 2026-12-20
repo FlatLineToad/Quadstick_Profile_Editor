@@ -23,6 +23,8 @@ const SPEED = es.sensitivity.prefs.mouse_speed.name
 const CURVE = es.sensitivity.prefs.mouse_response_curve.name
 const BRIGHTNESS = es.sensitivity.prefs.brightness.name
 const PERCENT = es.sensitivity.units.percent
+/** What the controls of the block are called in mode 2: the setting and its mode (the sensitivity has the same settings on the same screen). */
+const inMode2Name = (setting: string) => es.modeSettings.inModeAria(setting, 2)
 
 type App = Awaited<ReturnType<typeof mountApp>>
 
@@ -44,14 +46,14 @@ const entry = (name: string) => document.querySelector<HTMLElement>(`[data-mode-
 async function add(app: App, label: string) {
   await app.user.click(addButton())
   const b = block()!
-  await app.user.selectOptions(within(b).getByRole('combobox', { name: es.modeSettings.setting }), label)
-  await app.user.click(within(b).getByRole('button', { name: es.modeSettings.confirmAdd }))
+  await app.user.selectOptions(within(b).getByRole('combobox', { name: es.modeSettings.settingAria(2) }), label)
+  await app.user.click(within(b).getByRole('button', { name: es.modeSettings.confirmAddAria(2) }))
 }
 
 /** Adds the mouse speed and gives it `value` in its field, with Enter. */
 async function speedAt(app: App, value: string) {
   await add(app, SPEED)
-  const field = await within(block()!).findByRole('textbox', { name: SPEED })
+  const field = await within(block()!).findByRole('textbox', { name: inMode2Name(SPEED) })
   await app.user.clear(field)
   await app.user.type(field, `${value}{Enter}`)
   return field
@@ -70,8 +72,10 @@ describe('the «Solo en este modo» block', () => {
   it('«Velocidad del ratón» = 200 in mode 2 shows in the block with what the rest of the profile runs, and only in mode 2', async () => {
     const app = await inMode2()
     await add(app, SPEED)
+    // Its name on the screen is the setting's, and its accessible name says the mode too.
+    expect(within(entry('mouse_speed')!).getByText(SPEED)).toBeVisible()
     // It comes with the profile's value, and the focus goes to its field, to change it.
-    const field = await within(block()!).findByRole('textbox', { name: SPEED })
+    const field = await within(block()!).findByRole('textbox', { name: inMode2Name(SPEED) })
     expect(field).toHaveValue('100')
     await waitFor(() => expect(field).toHaveFocus())
     await app.user.clear(field)
@@ -82,7 +86,7 @@ describe('the «Solo en este modo» block', () => {
     expect(await settingsOf(app, 1)).toEqual([])
     // A setting the mode already has is not offered again.
     await app.user.click(addButton())
-    const options = within(within(block()!).getByRole('combobox', { name: es.modeSettings.setting })).getAllByRole('option')
+    const options = within(within(block()!).getByRole('combobox', { name: es.modeSettings.settingAria(2) })).getAllByRole('option')
     expect(options.map((o) => o.textContent)).not.toContain(SPEED)
     expect(options).toHaveLength(25)
     await app.user.click(within(block()!).getByRole('button', { name: es.modeSettings.cancel }))
@@ -120,10 +124,19 @@ describe('the «Solo en este modo» block', () => {
     expect(within(entry('brightness')!).getByText(es.modeSettings.elsewhere(`75${PERCENT}`))).toBeVisible()
   })
 
+  it('«salvo…» needs a row of the block with its note: a setting that has no row there leaves «the same in every mode»', async () => {
+    const app = await inMode2()
+    expect(await app.store.getState().setModeSetting(2, 'mouse_speed', 200)).toBe(true)
+    await waitFor(() => expect(entry('mouse_speed')).not.toBeNull())
+    // The mouse speed is on «Avanzado»: nothing in this block changes with the mode.
+    expect(screen.getByText(es.sensitivity.sameInAllModes)).toBeVisible()
+    expect(screen.queryByText(es.sensitivity.exceptInModes)).toBeNull()
+  })
+
   it('the picker follows the settings the mode gets while it is open: «Añadir» adds the one it shows, never one the mode has', async () => {
     const app = await inMode2()
     await app.user.click(addButton())
-    const combo = () => within(block()!).getByRole<HTMLSelectElement>('combobox', { name: es.modeSettings.setting })
+    const combo = () => within(block()!).getByRole<HTMLSelectElement>('combobox', { name: es.modeSettings.settingAria(2) })
     await app.user.selectOptions(combo(), SPEED)
     // Meanwhile the mode gets that setting from somewhere else (the sheet, Ctrl+Y).
     expect(await app.store.getState().setModeSetting(2, 'mouse_speed', 200)).toBe(true)
@@ -132,7 +145,7 @@ describe('the «Solo en este modo» block', () => {
     const options = within(combo()).getAllByRole('option')
     expect(options.map((o) => o.textContent)).not.toContain(SPEED)
     expect(combo().value).toBe(Object.keys(MODE_SETTINGS)[0])
-    await app.user.click(within(block()!).getByRole('button', { name: es.modeSettings.confirmAdd }))
+    await app.user.click(within(block()!).getByRole('button', { name: es.modeSettings.confirmAddAria(2) }))
     await waitFor(async () => expect((await settingsOf(app, 2)).map((x) => x.name)).toContain(Object.keys(MODE_SETTINGS)[0]))
     // The speed set meanwhile keeps its value.
     expect((await settingsOf(app, 2)).find((x) => x.name === 'mouse_speed')?.value).toBe('200')
@@ -142,7 +155,7 @@ describe('the «Solo en este modo» block', () => {
     const app = await inMode2()
     await speedAt(app, '200')
     await waitFor(async () => expect(await settingsOf(app, 2)).toEqual([expect.objectContaining({ value: '200' })]))
-    const field = within(block()!).getByRole('textbox', { name: SPEED })
+    const field = within(block()!).getByRole('textbox', { name: inMode2Name(SPEED) })
     await app.user.clear(field)
     await app.user.type(field, '1001{Enter}')
     const message = es.errors.cause.outOfRange(1001, SPEED, 0, 1000, '')
@@ -152,11 +165,27 @@ describe('the «Solo en este modo» block', () => {
     expect(await settingsOf(app, 2)).toEqual([expect.objectContaining({ value: '200' })])
   })
 
+  it('a threshold that leaves the mode’s out of order is refused, with the mode and the values that clash, and changes nothing', async () => {
+    const app = await inMode2()
+    const SOFT = es.sensitivity.prefs.sip_puff_threshold_soft.name
+    await add(app, SOFT)
+    const field = await within(block()!).findByRole('textbox', { name: inMode2Name(SOFT) })
+    const own = (field as HTMLInputElement).value
+    await app.user.clear(field)
+    await app.user.type(field, '99{Enter}')
+    // The profile's hard threshold is below it.
+    const alert = await within(entry('sip_puff_threshold_soft')!).findByRole('alert')
+    expect(alert).toHaveTextContent(/modo 2/)
+    expect(alert).toHaveTextContent(es.sensitivity.problems.value(SOFT, 99, es.sensitivity.problems.origins.game))
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(await settingsOf(app, 2)).toEqual([expect.objectContaining({ name: 'sip_puff_threshold_soft', value: own })])
+  })
+
   it('«Quitar» removes the setting: the block goes, the focus lands on «Añadir ajuste», and the notice can undo it', async () => {
     const app = await inMode2()
     await speedAt(app, '200')
     await waitFor(async () => expect(await settingsOf(app, 2)).toHaveLength(1))
-    await app.user.click(within(block()!).getByRole('button', { name: es.modeSettings.removeAria(SPEED) }))
+    await app.user.click(within(block()!).getByRole('button', { name: es.modeSettings.removeAria(SPEED, 2) }))
     await waitFor(() => expect(block()).toBeNull())
     expect(await settingsOf(app, 2)).toEqual([])
     await waitFor(() => expect(addButton()).toHaveFocus())
@@ -171,7 +200,7 @@ describe('the «Solo en este modo» block', () => {
     await speedAt(app, '200')
     await waitFor(async () => expect(await settingsOf(app, 2)).toHaveLength(1))
     const remove = vi.spyOn(app.api, 'removeModeSetting')
-    const button = within(block()!).getByRole('button', { name: es.modeSettings.removeAria(SPEED) })
+    const button = within(block()!).getByRole('button', { name: es.modeSettings.removeAria(SPEED, 2) })
     fireEvent.click(button)
     fireEvent.click(button)
     await waitFor(() => expect(block()).toBeNull())
@@ -181,11 +210,36 @@ describe('the «Solo en este modo» block', () => {
   it('a setting with options is chosen from them, like in the sensitivity', async () => {
     const app = await inMode2()
     await add(app, CURVE)
-    const select = await within(block()!).findByRole('combobox', { name: CURVE })
+    const select = await within(block()!).findByRole('combobox', { name: inMode2Name(CURVE) })
     expect(select).toHaveDisplayValue('Mixta')
     expect(within(entry('mouse_response_curve')!).getByText(es.modeSettings.elsewhere('Mixta'))).toBeVisible()
     await app.user.selectOptions(select, 'Progresiva')
     await waitFor(async () => expect(await settingsOf(app, 2)).toEqual([expect.objectContaining({ name: 'mouse_response_curve', value: '2' })]))
+  })
+
+  it('the option chosen stays on screen while its edit is on its way, and the one before comes back if it is refused', async () => {
+    const app = await inMode2()
+    await add(app, CURVE)
+    const select = await within(block()!).findByRole('combobox', { name: inMode2Name(CURVE) })
+    const real = app.api.setModeSetting.bind(app.api)
+    let answer!: () => void
+    const held = new Promise<void>((r) => (answer = r))
+    const set = vi.spyOn(app.api, 'setModeSetting').mockImplementation(async (...args) => {
+      await held
+      return real(...args)
+    })
+    await app.user.selectOptions(select, 'Progresiva')
+    await waitFor(() => expect(set).toHaveBeenCalledTimes(1))
+    // The core has not answered: the list doesn't go back to the value of before meanwhile.
+    expect(select).toHaveDisplayValue('Progresiva')
+    answer()
+    await waitFor(async () => expect(await settingsOf(app, 2)).toEqual([expect.objectContaining({ value: '2' })]))
+    expect(select).toHaveDisplayValue('Progresiva')
+
+    set.mockRejectedValue({ kind: 'internal', text: 'no' })
+    await app.user.selectOptions(select, 'Mixta')
+    expect(await within(entry('mouse_response_curve')!).findByRole('alert')).toBeVisible()
+    expect(select).toHaveDisplayValue('Progresiva')
   })
 
   it('a value the file has that the controller does not apply shows its error, and the field what can be corrected', async () => {
@@ -216,11 +270,11 @@ describe('the «Solo en este modo» block', () => {
     })
     expect(within(speed).getByText(reason(0, 1000))).toBeVisible()
     // An out-of-range number is shown as it is written; a text that is not a number, with the profile's value and what the file says.
-    expect(within(speed).getByRole('textbox', { name: SPEED })).toHaveValue('1500')
-    expect(within(speed).getByRole('textbox', { name: SPEED })).toHaveAttribute('aria-invalid', 'true')
+    expect(within(speed).getByRole('textbox', { name: inMode2Name(SPEED) })).toHaveValue('1500')
+    expect(within(speed).getByRole('textbox', { name: inMode2Name(SPEED) })).toHaveAttribute('aria-invalid', 'true')
     const brightness = entry('brightness')!
     expect(within(brightness).getByText(reason(0, 100))).toBeVisible()
-    expect(within(brightness).getByRole('textbox', { name: BRIGHTNESS })).toHaveValue('75')
+    expect(within(brightness).getByRole('textbox', { name: inMode2Name(BRIGHTNESS) })).toHaveValue('75')
     expect(within(brightness).getByText(es.modeSettings.written('mucho'))).toBeVisible()
   })
 

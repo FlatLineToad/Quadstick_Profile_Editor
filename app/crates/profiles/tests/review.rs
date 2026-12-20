@@ -617,6 +617,18 @@ X,normal,mp_center_puff,mp_left_sip
 }
 
 #[test]
+fn a_row_the_editor_does_not_show_for_a_gesture_carries_no_input() {
+    // One input alone, but not one the editor assigns: there is no gesture on the screen to take the finding to.
+    let findings = findings_of(&modes(&[("usb", &[PRESS, "X,normal,not_a_tube"])]));
+    let f = findings
+        .iter()
+        .find(|f| matches!(f.code, FindingCode::RowNotRunnable { .. }))
+        .unwrap_or_else(|| panic!("no row finding in {findings:?}"));
+    assert_eq!(f.cell_row, Some(6));
+    assert_eq!(f.input, None);
+}
+
+#[test]
 fn a_finding_on_the_second_row_of_a_gesture_carries_its_input() {
     // Every row of a gesture is editable: a finding on the second one links to the same input.
     let findings = findings_of(&modes(&[(

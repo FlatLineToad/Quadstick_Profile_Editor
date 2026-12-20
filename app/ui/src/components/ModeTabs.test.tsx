@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModeView } from '@/api/generated/ModeView'
 import { es } from '@/i18n/catalogs/es'
+import type { ModeFlaw } from '@/logic/findings'
 import { modeTabId } from '@/logic/view'
 import { ModeTabs } from './ModeTabs'
 
@@ -17,7 +18,17 @@ const modes: ModeView[] = [
   { n: 3, name: 'Menus', state: { code: 'not_usb', channel: 'bluetooth' }, rows: [], settings: [] },
 ]
 
-function Harness({ onSelect, controllerMode = null }: { onSelect?(n: number): void; controllerMode?: number | null }) {
+const NO_FLAWS: ReadonlyMap<number, ModeFlaw> = new Map()
+
+function Harness({
+  onSelect,
+  controllerMode = null,
+  flaws = NO_FLAWS,
+}: {
+  onSelect?(n: number): void
+  controllerMode?: number | null
+  flaws?: ReadonlyMap<number, ModeFlaw>
+}) {
   const [selected, setSelected] = useState(1)
   return (
     <>
@@ -25,6 +36,7 @@ function Harness({ onSelect, controllerMode = null }: { onSelect?(n: number): vo
         modes={modes}
         selected={selected}
         controllerMode={controllerMode}
+        flaws={flaws}
         panelId="panel"
         onSelect={(n) => {
           setSelected(n)
@@ -45,6 +57,17 @@ describe('the mode tabs', () => {
     expect(screen.getByRole('tab', { name: new RegExp(`Modo 3 · Menus.*${es.editor.modes.warning}`) })).toBeVisible()
     expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
     for (const tab of tabs) expect(tab).toHaveAttribute('aria-controls', 'panel')
+  })
+
+  it('a_mode_nothing_leads_to_or_with_no_way_out_is_marked', () => {
+    // Mode 3 is not run: that is what its mark says, whatever else is wrong with it.
+    render(<Harness flaws={new Map<number, ModeFlaw>([[1, 'mode_no_exit'], [2, 'mode_unreachable'], [3, 'mode_unreachable']])} />)
+    const { flaws, warning } = es.editor.modes
+    const names = screen.getAllByRole('tab').map((tab) => tab.textContent)
+    expect(names[0]).toContain(flaws.mode_no_exit)
+    expect(names[1]).toContain(flaws.mode_unreachable)
+    expect(names[2]).toContain(warning)
+    expect(names[2]).not.toContain(flaws.mode_unreachable)
   })
 
   it('the_selected_tab_is_filled_and_the_others_are_not', () => {

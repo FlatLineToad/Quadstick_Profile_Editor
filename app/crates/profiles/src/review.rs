@@ -15,12 +15,12 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use protocol::{Capabilities, MODE_CHANGE_OUTPUTS};
 use serde::Serialize;
 
-use crate::advanced::FIRMWARE_GAP;
 use crate::editing::{Editing, ModeView};
 use crate::format::{CONTROLLER_WHITESPACE, controller_cell};
 use crate::importer::validator_problems;
 use crate::mode_settings::{mode_chain, setting_rows};
 use crate::modes::{ModeState, ModeVerdict, Walk};
+use crate::prefs::FIRMWARE_SLACK;
 use crate::{OrderReason, Problem, RowReason};
 use sheetfile::{ProfileFile, SheetType};
 
@@ -127,7 +127,7 @@ fn mode_thresholds_ignored<'a>(
         .iter()
         .filter(|m| m.state == ModeState::Runs)
         .filter_map(move |m| {
-            let reason = mode_chain(editing, m.n, FIRMWARE_GAP).err()?;
+            let reason = mode_chain(editing, m.n, FIRMWARE_SLACK).err()?;
             Some(Finding {
                 severity: Severity::Serious,
                 mode: Some(m.n),

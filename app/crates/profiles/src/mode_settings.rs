@@ -20,14 +20,12 @@ use sheetfile::{Binding, ProfileFile};
 
 use crate::editing::{Editing, mode_sheet};
 use crate::format::controller_cell;
+use crate::grid::as_u32;
 use crate::prefs::{self, Effective, PrefOrigin, PrefProblem, PrefValue};
 use crate::{OrderReason, RowReason};
 
 /// The column of a mode setting's value when the row has none or several: C.
 pub(crate) const VALUE_COLUMN: usize = 2;
-
-/// The last input column a row can have: J.
-pub(crate) const LAST_INPUT_COLUMN: usize = 9;
 
 /// A preference that a mode changes while it is active, as the editor shows it: the **last** row of the mode with that
 /// preference, which is the one the controller keeps when it is valid (the earlier ones are only seen in the sheet).
@@ -54,7 +52,7 @@ pub struct ModeSettingView {
     pub profile_value: Option<i64>,
 }
 
-/// A mode that sets a preference with a valid value, and that value ([`crate::PrefView::modes`]).
+/// A mode the controller runs that sets a preference with a valid value, and that value ([`crate::PrefView::modes`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ModeValue {
@@ -148,7 +146,7 @@ pub(crate) fn settings_view(
     }
     last.into_iter()
         .map(|r| ModeSettingView {
-            row: u32::try_from(r.binding.row).unwrap_or(u32::MAX),
+            row: as_u32(r.binding.row),
             name: r.name.to_owned(),
             value: value_text(profile, r.binding),
             min: r.range.0,
@@ -207,10 +205,10 @@ pub(crate) fn by_values(p: &PrefProblem) -> PrefProblem {
 /// Checks the thresholds and the D-pad rings of mode `mode` of the profile being edited, put together as `mode_compose`
 /// of the firmware puts them (the profile's effective values and, on top, the values the mode sets: the last valid row
 /// of each), with `gap` points between the soft threshold, the hard one and the maximum and between the rings: the 2 of
-/// [`prefs::PREFS_GAP`] when writing and the firmware's 1 ([`crate::advanced::FIRMWARE_GAP`]) to review what the
-/// controller will do. Only what the mode changes counts: a chain of the profile alone is the profile's business
+/// [`prefs::PREFS_GAP`] when writing and the firmware's 1 ([`prefs::FIRMWARE_SLACK`]) to review what the controller will
+/// do. Only what the mode changes counts: a chain of the profile alone is the profile's business
 /// ([`Editing::chain_reasons`]). The first problem, as an [`OrderReason::Chain`].
-pub(crate) fn mode_chain(editing: &Editing, mode: u32, gap: f64) -> Result<(), OrderReason> {
+pub(crate) fn mode_chain(editing: &Editing, mode: u32, gap: i64) -> Result<(), OrderReason> {
     let profile = editing.profile_file();
     let effective = editing.effective_prefs_in(profile);
     match mode_problems(profile, &effective, mode, gap)
@@ -229,7 +227,7 @@ pub(crate) fn mode_problems(
     profile: &ProfileFile,
     effective: &[Effective],
     mode: u32,
-    gap: f64,
+    gap: i64,
 ) -> Vec<PrefProblem> {
     let Ok(sheet) = mode_sheet(profile, mode) else {
         return Vec::new();
@@ -238,8 +236,6 @@ pub(crate) fn mode_problems(
     if set.is_empty() {
         return Vec::new();
     }
-    // The gaps are whole points.
-    let gap = gap.round() as i64;
     let base = as_the_firmware_loads(effective);
     let mut composed = base.clone();
     for (&i, &value) in &set {

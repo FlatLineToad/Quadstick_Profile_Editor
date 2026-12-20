@@ -399,7 +399,8 @@ Design in `docs/superpowers/specs/2026-12-09-hoja-csv-y-varias-salidas-por-gesto
   `ModeView.rows` brings one for each. The commands carry the row number (`row`) and the input expected in it (`input`),
   and the core rejects them if that row is no longer that gesture's in that mode (`GridReason::RowMoved`: the view the
   command came from has gone stale). They are `set_output_at`, `set_function_at`, `set_note_at`, `remove_row`, `move_row` and `add_output`,
-  which adds a row to the gesture right after its last one (or at the end of the mode if it has none). **The earlier commands,
+  which adds a row to the gesture right after its last one (or at the end of the mode if it has none). `move_row` rejects a gesture
+  that already has that output in the mode (`GridReason::AlreadyThere`). **The earlier commands,
   by input (`set_function`, `set_note`, `remove` and `move_gesture`), no longer exist.** `assign` (by input) and
   `set_action` (the action's name, by output) remain.
 - **Each view carries its revision** (`ProfileView.revision`, `crates/core/src/revision.rs`), a number that never goes down and
@@ -525,7 +526,7 @@ So as not to take for certain what is not:
 | What | Where |
 |---|---|
 | `.csv` profiles and `index.json` | `Documentos\configurator\Profiles\` (may be in OneDrive) |
-| Backups of what was on the controller | `%APPDATA%\io.gitlab.kermitlab.configurator\backups\` |
+| Backups of what was on the controller and of the profiles deleted | `%APPDATA%\io.gitlab.kermitlab.configurator\backups\` |
 | Diagnostic report | wherever the user saves it (it is not sent anywhere) |
 
 ## 9. How to maintain this guide

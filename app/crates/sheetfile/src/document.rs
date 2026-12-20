@@ -118,8 +118,10 @@ pub(crate) fn cell(row: &[String], col: usize) -> &str {
     row.get(col).map_or("", String::as_str)
 }
 
-/// A line with nothing on it: no cells, or one cell of blanks. A row of commas is not one.
-pub(crate) fn is_blank_line(row: &[String]) -> bool {
+/// A line with nothing on it: no cells, or one cell of blanks. A row of commas is not one. It is the line that ends the rows
+/// of a sheet, as our firmware reads them.
+#[must_use]
+pub fn is_blank_line(row: &[String]) -> bool {
     match row {
         [] => true,
         [only] => only.trim().is_empty(),

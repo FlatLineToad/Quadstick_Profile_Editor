@@ -1009,6 +1009,11 @@ describe('the row commands, the mode settings and the sheet follow the core (CSV
     await expect(api.removeRow(await rev(api), 1, 9999, 'mp_center_puff')).rejects.toMatchObject({
       cause: { kind: 'grid', reason: { code: 'no_such_row', row: 9999 } },
     })
+    // The blank line that ends the file isn't a row either, as in the core.
+    const end = v.sheets[0].rows[v.sheets[0].rows.length - 1].row
+    await expect(api.removeRow(await rev(api), 1, end, 'mp_center_puff')).rejects.toMatchObject({
+      cause: { kind: 'grid', reason: { code: 'no_such_row', row: end } },
+    })
     // Another gesture's row is refused with the first one's number too.
     await expect(api.removeRow(await rev(api), 1, first.row!, 'mp_center_sip')).rejects.toMatchObject({ cause: { kind: 'grid', reason: { code: 'row_moved' } } })
   })
@@ -1040,6 +1045,22 @@ describe('the row commands, the mode settings and the sheet follow the core (CSV
     v = await api.moveRow(await rev(api), 1, second.row!, 'mp_center_puff', 'mp_center_sip')
     expect(rowsOf(v, 'mp_center_puff').map((f) => f.output)).toEqual(['B'])
     expect(rowsOf(v, 'mp_center_sip').map((f) => f.output).sort()).toEqual([...before, 'Y'].sort())
+  })
+
+  it('moveRow refuses a gesture that already has that output, and says in which row', async () => {
+    const { api } = newDemo()
+    await api.newStandaloneProfile({ name: 'Perfil 1', platform: 'pc', cover: null })
+    await api.addOutput(await rev(api), 1, 'mp_center_puff', 'Y')
+    let v = await api.addOutput(await rev(api), 1, 'mp_center_sip', 'Y')
+    const of = (input: string) => rowsOf(v, input).find((f) => f.output === 'Y')!
+    await expect(api.moveRow(await rev(api), 1, of('mp_center_puff').row!, 'mp_center_puff', 'mp_center_sip')).rejects.toMatchObject({
+      cause: { kind: 'grid', reason: { code: 'already_there', row: of('mp_center_sip').row } },
+    })
+    // Nothing moved, and the row goes to a gesture that does not have it.
+    v = (await api.view())!
+    expect(rowsOf(v, 'mp_center_puff').map((f) => f.output)).toContain('Y')
+    v = await api.moveRow(await rev(api), 1, of('mp_center_puff').row!, 'mp_center_puff', 'mp_right_sip')
+    expect(rowsOf(v, 'mp_right_sip').map((f) => f.output)).toContain('Y')
   })
 
   it('a repeated input in a profile is editable on every row', async () => {
@@ -1078,8 +1099,30 @@ describe('the row commands, the mode settings and the sheet follow the core (CSV
   it('a mode setting that leaves its thresholds out of order is refused with mode_order', async () => {
     const { api } = newDemo()
     await api.newStandaloneProfile({ name: 'Perfil 1', platform: 'pc', cover: null })
-    // The profile's hard threshold is 40: a soft one of 39 is not at least 2 below it.
-    await expect(api.setModeSetting(await rev(api), 1, 'sip_puff_threshold_soft', 39)).rejects.toMatchObject({ cause: { kind: 'mode_order', mode: 1 } })
+    // The profile's hard threshold is 40: a soft one of 39 is not at least 2 below it. Which values clash comes as data, like
+    // the core's, and the interface says the mode with them.
+    await expect(api.setModeSetting(await rev(api), 1, 'sip_puff_threshold_soft', 39)).rejects.toMatchObject({
+      cause: {
+        kind: 'mode_order',
+        mode: 1,
+        reason: {
+          code: 'chain',
+          problem: {
+            code: 'not_below',
+            lower: { name: 'sip_puff_threshold_soft', value: 39, origin: 'game' },
+            upper: { name: 'sip_puff_threshold', value: 40 },
+            gap: 2,
+          },
+        },
+      },
+    })
+    // The sip's own threshold is the one that runs if it is not 0.
+    await expect(api.setModeSetting(await rev(api), 1, 'sip_threshold', 9)).rejects.toMatchObject({
+      cause: {
+        kind: 'mode_order',
+        reason: { problem: { code: 'not_below', lower: { name: 'sip_puff_threshold_soft', value: 8 }, upper: { name: 'sip_threshold', value: 9, origin: 'game' } } },
+      },
+    })
     const v = await api.setModeSetting(await rev(api), 1, 'sip_puff_threshold_soft', 20)
     expect(v.modes[0].settings[0]).toMatchObject({ name: 'sip_puff_threshold_soft', profile_value: 8 })
   })
@@ -1128,6 +1171,23 @@ describe('the row commands, the mode settings and the sheet follow the core (CSV
     expect(vocabulary.by_column).toHaveLength(12)
     expect(vocabulary.by_column[0].map((w) => w.word)).toContain('left_bumper')
     expect(vocabulary.by_column[2].map((w) => w.word)).toContain('mp_left_sip')
-    expect(vocabulary.by_column.flat().every((w) => w.runs)).toBe(true)
+    expect(vocabulary.by_column.slice(0, 10).flat().every((w) => w.runs)).toBe(true)
+  })
+
+  it('the vocabulary says which words the controller does not run, and leaves them last', async () => {
+    const { api, demo } = newDemo()
+    await api.importProfile('C:\\Users\\demo\\Downloads\\Racing_PS4.csv', null)
+    await api.setModeSetting(await rev(api), 1, 'mouse_speed', 200)
+    // Back to the PlayStation names of the file, which the controller does not run.
+    demo.setPlayStationNames()
+    const vocabulary = await api.sheetVocabulary()
+    const outputs = new Map(vocabulary.by_column[0].map((w) => [w.word, w.runs]))
+    expect(outputs.get('square')).toBe(false)
+    expect(outputs.get('increment_mode')).toBe(true)
+    expect(outputs.get('mouse_speed')).toBe(true)
+    // An action name is a text of the person's: the controller runs none.
+    expect(vocabulary.by_column[11].length).toBeGreaterThan(0)
+    expect(vocabulary.by_column[11].some((w) => w.runs)).toBe(false)
+    for (const column of vocabulary.by_column) expect(column.map((w) => w.runs)).toEqual(column.map((w) => w.runs).sort((a, b) => Number(b) - Number(a)))
   })
 })

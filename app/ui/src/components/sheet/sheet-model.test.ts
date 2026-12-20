@@ -76,9 +76,11 @@ describe('followRow', () => {
     expect(followRow(rows('kw', '', '', 'A'), rows('kw', 'Z', '', '', 'A'), 22)).toBe(23)
   })
 
-  it('a row taken out: the one now in its place, or the last one', () => {
-    expect(followRow(rows('kw', 'A', 'B', 'C'), rows('kw', 'A', 'C'), 22)).toBe(22)
-    expect(followRow(rows('kw', 'A', 'B'), rows('kw', 'A'), 22)).toBe(21)
+  it('a row taken out is nowhere: never the one now in its place, nor the last one', () => {
+    expect(followRow(rows('kw', 'A', 'B', 'C'), rows('kw', 'A', 'C'), 22)).toBeNull()
+    expect(followRow(rows('kw', 'A', 'B'), rows('kw', 'A'), 22)).toBeNull()
+    // Two rows between A and D, one left and changed: it can't be told which of the two it is.
+    expect(followRow(rows('kw', 'A', 'B', 'C', 'D'), rows('kw', 'A', 'Y', 'D'), 22)).toBeNull()
   })
 
   it('no rows, or a row that was not there: nowhere', () => {

@@ -3920,6 +3920,38 @@ async function profileDetailsTest() {
     const closed = await untilOptional(u, () => (!document.querySelector('[role=dialog]') && document.activeElement?.textContent.trim() === 'Perfil nuevo') || null, 3000)
     check('Esc closes it, gives the focus back to «Perfil nuevo» and creates nothing', closed !== null && index().count === 1 && folderProfiles(profiles).length === 1, `${index().count} in the index`)
 
+    // (k) «Borrar perfil»: it asks first, naming the slot; once confirmed, the card, the file and the cover go, and copies stay.
+    const csv = readFileSync(join(profiles, created.file))
+    const cover = readFileSync(join(profiles, created.cover))
+    await toGames(RENAMED)
+    await click(pencil, `Editar los datos de «${RENAMED}»`)
+    await until((n) => document.querySelector('[role=dialog] input[type=text]')?.value === n, RENAMED)
+    await click(button, 'Borrar perfil', DIALOG)
+    await until(() => !!document.querySelector('[role=alertdialog]'))
+    const question = await inPage(() => document.querySelector('[role=alertdialog]').innerText.replace(/\s+/g, ' '))
+    check(
+      '«Borrar perfil» asks first, naming the profile and the slot where the controller keeps it',
+      question.includes(`¿Borrar «${RENAMED}»?`) && question.includes('ranura 3') && existsSync(join(profiles, created.file)),
+      question,
+    )
+    await capture('details-06-delete-question')
+    await click(button, 'Borrar perfil', '[role=alertdialog]')
+    const gone = await untilOptional(
+      u,
+      (n) => (!document.querySelector('[role=dialog], [role=alertdialog]') && ![...document.querySelectorAll('ul[aria-label="Juegos y perfiles"] li span')].some((s) => s.textContent.trim() === n)) || null,
+      8000,
+      RENAMED,
+    )
+    check(
+      'once confirmed, the card, the CSV, its entry and its cover are gone',
+      gone !== null && folderProfiles(profiles).length === 0 && index().count === 0 && !existsSync(join(profiles, created.cover)),
+      `${folderProfiles(profiles).join(', ')} | ${JSON.stringify(index())}`,
+    )
+    const copies = (existsSync(join(data, 'backups')) ? readdirSync(join(data, 'backups')) : []).filter((f) => f.includes('.deleted.'))
+    const copyOf = (ending, bytes) => copies.some((f) => f.endsWith(ending) && readFileSync(join(data, 'backups', f)).equals(bytes))
+    check('and the backups folder has the copy of the CSV and of the cover, byte by byte', copies.length === 2 && copyOf('.csv', csv) && copyOf('.png', cover), copies.join(', '))
+    check('the slots bar shows nothing pending: the controller keeps its own', !(await slotsPending()), String(await slotTile(3)))
+
     await checkCleanup(ctx)
     // Without unsaved changes the window closes by itself, without asking.
     u.closeWindow()
@@ -6159,6 +6191,7 @@ const systemClipboard = {
  * QuadStick template) is opened and:
  * - «Hoja CSV» shows its sheets as tabs, the grid with the columns A to L and what each one holds, the file name's cell locked,
  *   and none of the drawing; the choice is remembered (`localStorage['editor-surface']`);
+ * - «Editar celda» opens the active cell with its text selected, and is off on the file name's cell;
  * - a cell changed in the sheet is seen in the mouthpiece drawing, and a gesture changed in the drawing is seen in the sheet;
  *   while the profile is tried, the row whose output the controller sends lights up;
  * - Ctrl+Z in the sheet undoes the drawing's change, and Ctrl+Z in the visual view undoes the sheet's (one history);
@@ -6346,6 +6379,35 @@ async function sheetTest() {
     if (!puffRow || !sipRow) throw new Error('the template has no centre hard puff or sip row')
     const puffOutput = puffRow.cells[0]
     const sipOutput = sipRow.cells[0]
+
+    // «Editar celda», for who can't double-click or press a key: the active cell opens, as with F2. Off on the file name's.
+    const EDIT = es.sheet.toolbar.editCell
+    const offOf = (name) => [...document.querySelectorAll('#sheet-panel button')].find((b) => b.textContent.trim() === name)?.getAttribute('aria-disabled') ?? 'false'
+    await press(sheetCell, puffRow.row, 0)
+    await until(() => document.activeElement?.getAttribute('role') === 'gridcell')
+    const onCell = await inPage(offOf, EDIT)
+    await press(button, EDIT)
+    const inField = await untilOptional(
+      u,
+      () => {
+        const field = document.activeElement
+        return field?.getAttribute('role') === 'combobox' ? { name: field.getAttribute('aria-label'), value: field.value, selected: field.value.slice(field.selectionStart, field.selectionEnd) } : null
+      },
+      5000,
+    )
+    check(
+      `«${EDIT}» opens the active cell (A${puffRow.row}) with its text selected`,
+      onCell === 'false' && inField?.name === es.sheet.grid.editLabel('A', puffRow.row) && inField.value === puffOutput && inField.selected === puffOutput,
+      JSON.stringify(inField),
+    )
+    await key(u, 'Escape')
+    await until(() => !document.querySelector('table[role=grid] input'))
+    const fileNameRow = Number(/^A(\d+)/.exec(shown.locked[0])?.[1])
+    await press(sheetCell, fileNameRow, 0)
+    await until(() => document.activeElement?.getAttribute('aria-readonly') === 'true')
+    const onFileName = await inPage(offOf, EDIT)
+    check(`and it is off on the file name's cell (A${fileNameRow})`, onFileName === 'true', onFileName)
+
     await editCell(puffRow.row, 0, 'Y')
     check(`typing Y in A${puffRow.row} (the centre hard puff) leaves it there, with unsaved changes`, (await u.profileState()).includes('Cambios sin guardar'), await u.profileState())
     // The first edit tries the profile on the controller, whose demo signal puffs the centre tube and sips the left one: the
@@ -6417,7 +6479,7 @@ async function sheetTest() {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, name)
       select.dispatchEvent(new Event('change', { bubbles: true }))
     }, 'brightness')
-    await press(button, es.modeSettings.confirmAdd)
+    await press(button, es.modeSettings.confirmAddAria(1))
     await until((title) => document.activeElement instanceof HTMLInputElement && document.activeElement.closest('section')?.querySelector('h2')?.textContent === title, es.modeSettings.title)
     await inPage(() => document.activeElement.select())
     await u.cdp.send('Input.insertText', { text: '50' })
@@ -6478,7 +6540,12 @@ async function sheetTest() {
       !!ir && ir.cells.slice(0, 3).join(',') === 'ir_play,normal,lip' && ir.notRun && ir.described.startsWith('El mando no ejecuta esta fila:'),
       JSON.stringify(ir),
     )
-    check('and the legend «Filas que el mando no ejecuta» is above the grid', (await u.textPage()).includes('Filas que el mando no ejecuta'))
+    const legend = await inPage((text) => {
+      const p = [...document.querySelectorAll('#sheet-panel p')].find((x) => x.textContent.trim() === text)
+      const grid = document.querySelector('table[role=grid]')
+      return p && grid ? { bottom: Math.round(p.getBoundingClientRect().bottom), grid: Math.round(grid.getBoundingClientRect().top) } : null
+    }, es.sheet.marks.legendNotRun)
+    check(`and the legend «${es.sheet.marks.legendNotRun}» is above the grid`, legend !== null && legend.bottom <= legend.grid, JSON.stringify(legend))
     await capture('sheet-not-run-row')
     // In the visual view the row is one of the lip's (an editable row: its input is a gesture alone), with the same reason.
     const lipRows = (n) =>

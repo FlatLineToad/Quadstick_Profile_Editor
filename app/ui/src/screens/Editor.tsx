@@ -24,6 +24,7 @@ import type { RowView } from "@/api/generated/RowView";
 import type { ProfileView } from "@/api/generated/ProfileView";
 import type { Finding } from "@/api/generated/Finding";
 import { ReviewPanel } from "@/components/ReviewPanel";
+import { modeFlaws } from "@/logic/findings";
 import { profileSummary } from "@/logic/summary";
 import { partOf } from "@/logic/device";
 import { FactoryNotice } from "@/components/FactoryNotice";
@@ -237,6 +238,7 @@ function Panel({
   );
   const stateText = modeStateText(t, mode.state);
   const prefs = useMemo(() => groupPrefs(view.prefs), [view.prefs]);
+  const flaws = useMemo(() => modeFlaws(view.findings), [view.findings]);
 
   /**
    * If what opened a picker from a button's panel («Elegir un gesto», «Cambiar») is no longer there when it closes (the choice
@@ -341,12 +343,13 @@ function Panel({
       ) : (
       <>
       <div className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="grid gap-1.5">
           <ModeTabs
             modes={view.modes}
             selected={n}
             onSelect={select}
             controllerMode={controllerMode}
+            flaws={flaws}
             panelId={PANEL_ID}
           />
           <ModeActions modes={view.modes} selected={n} onSelect={select} />
@@ -403,9 +406,10 @@ function Panel({
                 />
               )}
             </div>
+            {/* Beside the drawing it scrolls on its own: it ends with the room of a notice too, as `main` does (`App`). */}
             <div
               data-region="output-side"
-              className="min-w-0 @min-[72rem]/map:sticky @min-[72rem]/map:top-2 @min-[72rem]/map:max-h-[calc(100vh-11rem)] @min-[72rem]/map:overflow-y-auto"
+              className="min-w-0 @min-[72rem]/map:sticky @min-[72rem]/map:top-2 @min-[72rem]/map:max-h-[calc(100vh-11rem)] @min-[72rem]/map:scroll-pb-24 @min-[72rem]/map:overflow-y-auto @min-[72rem]/map:pb-24"
             >
               {drawing === "xbox" && chosen ? (
                 <OutputDetail

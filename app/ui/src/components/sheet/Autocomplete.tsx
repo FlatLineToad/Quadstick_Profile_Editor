@@ -44,6 +44,10 @@ export function Autocomplete({ label, listLabel, value, words, markNotRun, selec
   const expanded = options.length > 0
   const listId = `${id}-list`
   const optionId = (i: number) => `${id}-option-${i}`
+  const close = () => {
+    setOpen(false)
+    setHighlight(-1)
+  }
 
   useLayoutEffect(() => {
     const el = input.current
@@ -78,12 +82,14 @@ export function Autocomplete({ label, listLabel, value, words, markNotRun, selec
     if (e.key === 'Escape' && expanded) {
       e.preventDefault()
       e.stopPropagation()
-      setOpen(false)
-      setHighlight(-1)
+      close()
       return
     }
     const chosen = expanded && highlight >= 0 && highlight < options.length ? options[highlight] : value
     onKey(e, chosen)
+    // The word was taken: if the field stays open (its edit could not go yet), the list does not, so that confirming again
+    // takes what the field holds and not the word the highlight falls on then.
+    if (e.defaultPrevented) close()
   }
 
   return (
@@ -125,7 +131,10 @@ export function Autocomplete({ label, listLabel, value, words, markNotRun, selec
               aria-selected={i === highlight}
               // The field keeps the focus: a click on a word must not end the editing before it is taken.
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onPick(o)}
+              onClick={() => {
+                close()
+                onPick(o)
+              }}
               className={cn(
                 'flex min-h-8 cursor-pointer items-center gap-1 py-1 pr-2 pl-1 font-mono text-sm whitespace-nowrap',
                 i === highlight ? 'bg-primary font-semibold text-primary-foreground' : 'hover:bg-accent',

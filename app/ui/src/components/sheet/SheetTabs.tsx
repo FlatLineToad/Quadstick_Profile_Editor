@@ -1,8 +1,8 @@
 // The tabs of the sheet view: one per sheet of the CSV, in file order. A mode's tab says what the visual editor's says, with the
 // same marks (`ModeTabContent`: the warning for a mode the controller doesn't simply run, «En el mando»), and has its id, so
-// the mode buttons beside it take the focus back to it; the preferences sheet says
+// the mode buttons below take the focus back to it; the preferences sheet says
 // «Preferencias»; any other sheet, its keyword as the file writes it. Arrows move and choose, Home and End go to the first
-// and the last, and Tab leaves for the sheet (roving tabindex). Next to them, the mode buttons of the visual editor
+// and the last, and Tab leaves for the sheet (roving tabindex). Below them, the mode buttons of the visual editor
 // (`ModeActions`): with a sheet that is not a mode on screen, only «Añadir modo».
 import { useRef, type KeyboardEvent } from 'react'
 import { cn } from 'cn'
@@ -11,6 +11,7 @@ import type { SheetView } from '@/api/generated/SheetView'
 import { ModeName } from '@/components/ModeHeader'
 import { ModeActions } from '@/components/ModeActions'
 import { ModeTabContent } from '@/components/ModeTabs'
+import type { ModeFlaw } from '@/logic/findings'
 import { useTexts } from '@/i18n/state'
 import { sheetTabId } from './sheet-model'
 
@@ -27,11 +28,13 @@ interface Props {
   onSelectMode(n: number): void
   /** The mode the controller runs if it runs this profile (`ModeTabs`); `null` if not. */
   controllerMode: number | null
+  /** The modes nothing leads to or with no way out (`modeFlaws`), by number. */
+  flaws: ReadonlyMap<number, ModeFlaw>
   /** The `id` of the `role="tabpanel"` the tabs control. */
   panelId: string
 }
 
-export function SheetTabs({ sheets, modes, selected, onSelect, onSelectMode, controllerMode, panelId }: Props) {
+export function SheetTabs({ sheets, modes, selected, onSelect, onSelectMode, controllerMode, flaws, panelId }: Props) {
   const t = useTexts()
   const tabs = useRef<Record<number, HTMLButtonElement | null>>({})
   const current = sheets[selected]
@@ -55,7 +58,7 @@ export function SheetTabs({ sheets, modes, selected, onSelect, onSelectMode, con
   const selectedMode = current?.mode ?? modes.length
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+    <div className="grid gap-1.5">
       <div role="tablist" aria-label={t.sheet.tabsLabel} className="flex flex-wrap items-center gap-1.5">
         {sheets.map((s, i) => {
           const on = i === selected
@@ -80,7 +83,7 @@ export function SheetTabs({ sheets, modes, selected, onSelect, onSelectMode, con
               )}
             >
               {mode !== undefined ? (
-                <ModeTabContent mode={mode} on={on} onController={controllerMode === mode.n} />
+                <ModeTabContent mode={mode} on={on} onController={controllerMode === mode.n} flaw={flaws.get(mode.n)} />
               ) : s.mode !== null ? (
                 // A mode sheet whose mode the view doesn't have yet (the two come from the same edit, so only for a moment).
                 <span>

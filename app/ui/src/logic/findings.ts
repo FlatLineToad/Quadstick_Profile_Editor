@@ -14,6 +14,19 @@ export interface FindingText {
   why: string
 }
 
+/** What is wrong with getting to a mode or leaving it: nothing leads to it, or none of its gestures changes mode. */
+export type ModeFlaw = 'mode_unreachable' | 'mode_no_exit'
+
+/** The modes the review says nothing leads to or that have no way out, for the mark on their tabs (not being reached goes first). */
+export function modeFlaws(findings: readonly Finding[]): ReadonlyMap<number, ModeFlaw> {
+  const flaws = new Map<number, ModeFlaw>()
+  for (const f of findings) {
+    if (f.mode === null) continue
+    if (f.code === 'mode_unreachable' || (f.code === 'mode_no_exit' && !flaws.has(f.mode))) flaws.set(f.mode, f.code)
+  }
+  return flaws
+}
+
 /** The plain name of an input or an output in the catalog `t` (not the active one: the caller chooses). */
 const inputName = (t: Texts, input: string): string => inputLabelOf(t, input).text
 const outputName = (t: Texts, output: string, kind: ControllerKind): string => outputLabelOf(t, output, kind).text

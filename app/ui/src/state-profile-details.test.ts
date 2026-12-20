@@ -6,9 +6,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDemo } from '@/api/demo'
 import { DEMO_COVER_IMAGE, DEMO_COVER_NOT_IMAGE } from '@/api/demo-data'
 import type { CoreError } from '@/api/generated/CoreError'
+import { es } from '@/i18n/catalogs/es'
 import { coverKey } from '@/logic/covers'
 import { createTelemetrySource } from '@/logic/telemetry'
-import { createAppContext, type DetailsDraft } from '@/state'
+import { composeNotice, createAppContext, type DetailsDraft } from '@/state'
 
 const RACING = 'C:\\Users\\demo\\Downloads\\Racing_PS4.csv'
 
@@ -357,6 +358,89 @@ describe('the Editor title of a profile that was already open', () => {
     await s().changeFolder()
     expect(s().openProfile).toBe('Puff_tests.csv')
     expect(s().profileName).toBe('Soplidos')
+    end()
+  })
+})
+
+describe('deleting a profile', () => {
+  it('that is open closes it, forgets its cover and says where the copy is', async () => {
+    const { api, s, covers, end } = await prepare()
+    await s().openNewProfile()
+    await s().submitProfileDetails(draft(s, { name: 'Mario', coverPath: DEMO_COVER_IMAGE }))
+    await s().assign(1, 'mp_left_puff', 'dpad_N')
+    expect(s().hasChanges).toBe(true)
+    const key = coverKey({ file: 'Mario.csv', appid: null })
+    await covers.load(key)
+    expect(covers.inCache(key)).not.toBeUndefined()
+    const drop = vi.spyOn(api, 'deleteProfile')
+
+    await s().editProfileDetails('Mario.csv')
+    expect(await s().deleteProfile('Mario.csv', true)).toBeNull()
+
+    expect(drop).toHaveBeenCalledExactlyOnceWith('Mario.csv', true)
+    expect(s().profileDetails).toBeNull()
+    expect(s().openProfile).toBeNull()
+    expect(s().profileName).toBeNull()
+    expect(s().view).toBeNull()
+    expect(s().base).toBeNull()
+    expect(s().hasChanges).toBe(false)
+    // The Editor has nothing to show: Games.
+    expect(s().screen).toBe('games')
+    expect(s().standaloneProfiles.map((p) => p.file)).toEqual(['Puff_tests.csv'])
+    expect(covers.inCache(key)).toBeUndefined()
+    expect(s().notice).toMatchObject({ kind: 'success' })
+    expect(composeNotice(s().notice!.text, es)).toMatch(/«Mario».*Mario\.deleted\./)
+    end()
+  })
+
+  it('of a game leaves the game without a profile, and the open one as it was', async () => {
+    const { s, end } = await prepare()
+    await s().openStandalone(s().standaloneProfiles.find((p) => p.file === 'Puff_tests.csv')!)
+    const view = s().view
+    s().goTo('games')
+    await s().editProfileDetails('Arbol_de_Cristal.csv')
+    expect(await s().deleteProfile('Arbol_de_Cristal.csv', false)).toBeNull()
+    expect(s().games!.find((g) => g.appid === 2100120)).toMatchObject({ has_profile: false, file: null })
+    expect(s().openProfile).toBe('Puff_tests.csv')
+    expect(s().view).toBe(view)
+    end()
+  })
+
+  it('refused: gives the error, keeps the dialog and everything else', async () => {
+    const { api, s, end } = await prepare()
+    await s().editProfileDetails('Puff_tests.csv')
+    const refusal: CoreError = { kind: 'io', text: 'could not read or write a file: access denied' }
+    vi.spyOn(api, 'deleteProfile').mockRejectedValueOnce(refusal)
+    expect(await s().deleteProfile('Puff_tests.csv', false)).toEqual(refusal)
+    expect(s().profileDetails?.mode).toBe('edit')
+    expect(s().notice).toBeNull()
+    expect(s().standaloneProfiles.map((p) => p.file)).toEqual(['Puff_tests.csv'])
+    end()
+  })
+})
+
+describe('on returning to the window', () => {
+  it('a profile added or removed from outside shows, without a notice if the folder cannot be read', async () => {
+    const { api, s, end } = await prepare()
+    const before = s().standaloneProfiles
+    const list = vi.spyOn(api, 'standaloneProfiles')
+    // The same folder: the list is the very same object, so the cards are not drawn again.
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+    await list.mock.results[0].value
+    expect(s().standaloneProfiles).toBe(before)
+
+    const copied = { file: 'Copied.csv', name: 'Copied', platform: null, own_cover: false }
+    list.mockResolvedValueOnce([copied, ...before])
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(s().standaloneProfiles.map((p) => p.file)).toEqual(['Copied.csv', 'Puff_tests.csv']))
+
+    list.mockRejectedValueOnce({ kind: 'io', text: 'gone' } satisfies CoreError)
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(3))
+    await Promise.resolve()
+    expect(s().notice).toBeNull()
+    expect(s().standaloneProfiles).toHaveLength(2)
     end()
   })
 })

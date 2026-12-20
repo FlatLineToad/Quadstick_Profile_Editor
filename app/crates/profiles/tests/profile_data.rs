@@ -410,6 +410,86 @@ fn remove_cover_deletes_the_copy() {
     assert!(a.entry("Other.csv").is_none());
 }
 
+/// Deleting a profile takes its file, its entry and its cover away, and leaves a copy of the file and the cover.
+#[test]
+fn delete_profile_leaves_a_copy_of_the_file_and_the_cover() {
+    let (t, root, mut a) = store();
+    a.create_standalone("Mario", Some(GamePlatform::Switch))
+        .unwrap();
+    a.create_standalone("Zelda", Some(GamePlatform::Switch))
+        .unwrap();
+    a.set_cover("Mario.csv", &source(&t, "pic.png", PNG))
+        .unwrap();
+    let text = fs::read(root.join("Mario.csv")).unwrap();
+
+    let copy = a.delete_profile("MARIO.csv").unwrap().unwrap();
+
+    assert_eq!(names_in(&root), ["Zelda.csv", "covers", "index.json"]);
+    assert!(names_in(&root.join("covers")).is_empty());
+    let files: Vec<&str> = a.entries().iter().map(|e| e.file.as_str()).collect();
+    assert_eq!(files, ["Zelda.csv"]);
+    assert_eq!(reopen(&t, &root).entries(), a.entries());
+    // The copies: the same name, with «deleted» and the date.
+    assert_eq!(fs::read(&copy).unwrap(), text);
+    let name = copy.file_name().unwrap().to_str().unwrap();
+    assert!(name.starts_with("Mario.deleted."), "{name}");
+    assert_eq!(fs::read(copy.with_extension("png")).unwrap(), PNG);
+    assert_eq!(copy.parent(), Some(t.path().join("backups").as_path()));
+    // The name is free again.
+    assert_eq!(
+        a.create_standalone("Mario", Some(GamePlatform::Pc))
+            .unwrap()
+            .file,
+        "Mario.csv"
+    );
+    assert_eq!(a.own_cover("Mario.csv"), None);
+}
+
+/// A game's profile, a loose file with no entry, a game's whose file was deleted by hand, and what is not a profile.
+#[test]
+fn delete_profile_of_a_game_a_loose_file_and_one_already_gone() {
+    let (_t, root, mut a) = store();
+    a.create_for_game(&game(10, "Game One")).unwrap();
+    a.delete_profile("Game_One.csv").unwrap().unwrap();
+    assert!(a.game_profile(10).is_none(), "the game has no profile");
+    // It can have a new one.
+    a.create_for_game(&game(10, "Game One")).unwrap();
+
+    fs::write(root.join("Loose.csv"), PROFILE).unwrap();
+    assert!(a.delete_profile("Loose.csv").unwrap().is_some());
+    assert!(!root.join("Loose.csv").exists());
+
+    fs::remove_file(root.join("Game_One.csv")).unwrap();
+    assert_eq!(a.delete_profile("Game_One.csv").unwrap(), None);
+    assert!(a.entries().is_empty());
+
+    assert!(matches!(
+        a.delete_profile("Game_One.csv"),
+        Err(ProfileError::Io(e)) if e.kind() == std::io::ErrorKind::NotFound
+    ));
+    for name in ["prefs.csv", "..\\outside.csv", "../outside.csv"] {
+        assert!(
+            matches!(a.delete_profile(name), Err(ProfileError::InvalidName(_))),
+            "{name}"
+        );
+    }
+}
+
+/// If the copy cannot be written, nothing is deleted.
+#[test]
+fn delete_profile_without_room_for_the_copy_deletes_nothing() {
+    let (t, root, mut a) = store();
+    a.create_standalone("Mario", Some(GamePlatform::Switch))
+        .unwrap();
+    let entries = a.entries().to_vec();
+    let backups = t.path().join("backups");
+    let _ = fs::remove_dir_all(&backups);
+    fs::write(&backups, "in the way").unwrap();
+    assert!(a.delete_profile("Mario.csv").is_err());
+    assert!(root.join("Mario.csv").is_file());
+    assert_eq!(a.entries(), entries);
+}
+
 #[test]
 fn a_missing_or_broken_own_cover_reads_as_none() {
     let (t, root, mut a) = store();

@@ -72,6 +72,9 @@ game opens its profile, or makes one if it doesn't have one yet. The bar on the 
 **New profile** asks for a name, a platform (PC, PS5, Switch or Xbox) and, optionally, a cover image. Without an image,
 the app looks for the game's cover among the installed Steam games and then on the Steam store.
 
+The pencil next to a card's name opens the same details to change them later, and **Delete profile**: it asks first, and
+keeps a copy of the file in the app's backups folder.
+
 ### 3. The editor: the mouthpiece
 
 ![The editor on the mouthpiece drawing, with the live pressure](docs/screenshots/03-editor.png)
@@ -82,7 +85,8 @@ joystick, the lip, the IN jack switches and the tube combinations. A row lights 
 Under the drawing, **Live pressure** shows each tube in kPa and where the soft and hard levels are, and the two analog
 sticks the game sees.
 
-Above the drawing are the profile's **modes** (one tab each) with *Add mode*, *Rename*, *Duplicate* and *Remove*.
+Above the drawing are the profile's **modes**, one tab each, and under them *Add mode*, *Rename*, *Duplicate* and
+*Remove*. A triangle on a tab marks a mode that the controller doesn't run, never gets to or can't leave.
 
 ### 4. Give a button a gesture
 
@@ -94,9 +98,9 @@ names. Clicking a button (here *D-pad up*, unassigned) opens its panel, with **C
 
 ![Choosing which gesture triggers D-pad up](docs/screenshots/05-gesture.png)
 
-The dialog lists the gestures by tube, each with what it does now. Here, *soft puff on the center tube*, which is free:
+The dialog lists the gestures by tube, each with what it does now. Here, *soft puff on the right tube*, which is free:
 
-![D-pad up now triggered by a soft puff on the center tube, and named “Horn”](docs/screenshots/06-assigned.png)
+![D-pad up now triggered by a soft puff on the right tube, and named “Horn”](docs/screenshots/06-assigned.png)
 
 The button now shows its gesture, and you can add **what it does in the game** (“Horn”), which is shown on both
 drawings. The bar at the top turns yellow: **unsaved changes, already being tried on the controller**. “Save” makes
@@ -111,9 +115,9 @@ repeats… The “?” next to “Behavior” opens a guide with a drawing of ea
 ![The whole profile as a CSV sheet](docs/screenshots/07-sheet.png)
 
 **CSV sheet** shows the same profile as the file holds it, one row per output: the output in column A, the function in
-B and the gestures in C to J. Editing a cell changes the profile in the visual view too, and Ctrl+Z undoes from either
+B and the gestures in C to J. Editing a cell (*Edit cell*, Enter or F2) changes the profile in the visual view too, and Ctrl+Z undoes from either
 view. Rows can be inserted, deleted and moved, and copied and pasted with the Windows clipboard. A row the controller
-is sending right now is marked with a pulse (row 33 here), and a row this controller doesn't run, with ⊘.
+is sending right now is marked with a pulse (row 6 here), and a row this controller doesn't run, with ⊘.
 
 ### 6. Review
 
@@ -121,7 +125,7 @@ is sending right now is marked with a pulse (row 33 here), and a row this contro
 
 **Review** lists what the controller won't do as the profile says, each finding with its mode, its row and why, and
 **Go to it**. Here, a second mode, *Menus*, just added with *Add mode*: none of its gestures changes mode, so once the
-controller gets there it can't leave it. A new profile has nothing to review.
+controller gets there it can't leave it, and its tab carries the triangle. A new profile has nothing to review.
 
 ### 7. Save it on the controller
 

@@ -15,7 +15,7 @@ import { padFromOutputs } from '@/logic/controller'
 import { findingText } from '@/logic/findings'
 import { briefLabel, modeStateText, rowReasonText } from '@/logic/labels'
 import { createTelemetrySource } from '@/logic/telemetry'
-import { goTo, mountApp, openTree } from './helpers'
+import { gesture, goTo, mountApp, openTree } from './helpers'
 import { SheetCore, SMALL_CSV, sheetPlatform } from './sheet-core'
 
 afterEach(() => cleanup())
@@ -78,10 +78,12 @@ function clipboardOnPage(type: 'copy' | 'paste', text = '') {
   return { event, text: () => data.get('text/plain') }
 }
 
-/** What the sheet says of a finding on its row number or its cell. */
 /** The notices region (what was done): drawn over the content, at the bottom of the screen. */
 const notices = () => document.querySelector<HTMLElement>('[data-region="notices"]')!
+/** The errors region: at the top of the content, until it is closed. */
+const errors = () => document.querySelector<HTMLElement>('[data-region="errors"]')!
 
+/** What the sheet says of a finding on its row number or its cell. */
 const findingNote = (f: Finding) => {
   const { what, why } = findingText(es, f)
   return es.sheet.marks.finding(es.review[f.severity], what, why)
@@ -178,20 +180,48 @@ describe('the sheet view', () => {
     const edit = vi.spyOn(api, 'editSheet')
     await openTree(user)
     const grid = await showSheet(user)
+    expect(grid).toHaveAttribute('aria-readonly', 'true')
     await user.click(cell(grid, 'A4'))
     await user.keyboard('{Enter}')
     expect(within(grid).queryByRole('combobox')).toBeNull()
     await user.keyboard('x')
     expect(within(grid).queryByRole('combobox')).toBeNull()
-    for (const name of [es.sheet.toolbar.insertRow, es.sheet.toolbar.deleteRows, es.sheet.toolbar.moveUp, es.sheet.toolbar.moveDown]) {
+    const { editCell, insertRow, deleteRows, moveUp, moveDown } = es.sheet.toolbar
+    for (const name of [editCell, insertRow, deleteRows, moveUp, moveDown]) {
       const b = button(name)
       expect(b).toHaveAttribute('aria-disabled', 'true')
       expect(b).toHaveAccessibleDescription(es.sheet.readOnly)
       await user.click(b)
     }
+    expect(within(grid).queryByRole('combobox')).toBeNull()
     await user.click(rowHeader(grid, 5))
     await user.keyboard('{Delete}')
     expect(edit).not.toHaveBeenCalled()
+  })
+
+  it('«Editar celda» opens the active cell, like F2, and is off on what cannot be edited', async () => {
+    const { user, core } = await mountSheetApp()
+    const grid = await showSheet(user)
+    expect(grid).not.toHaveAttribute('aria-readonly')
+    await user.click(cell(grid, 'A4'))
+    expect(button(es.sheet.toolbar.editCell)).not.toHaveAttribute('aria-disabled')
+    await user.click(button(es.sheet.toolbar.editCell))
+    const field = within(grid).getByRole<HTMLInputElement>('combobox', { name: es.sheet.grid.editLabel('A', 4) })
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('A')
+    // With its text selected, as with F2: what is typed takes its place.
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 1])
+    await user.keyboard('Y{Enter}')
+    await waitFor(() => expect(core.ops).toEqual([{ type: 'set_cell', row: 4, col: 0, value: 'Y' }]))
+
+    // The file name's cell, and a row number: there is nothing to open.
+    for (const el of [cell(screen.getByRole('grid'), 'A2'), rowHeader(screen.getByRole('grid'), 5)]) {
+      await user.click(el)
+      expect(button(es.sheet.toolbar.editCell)).toHaveAttribute('aria-disabled', 'true')
+      await user.click(button(es.sheet.toolbar.editCell))
+      expect(within(screen.getByRole('grid')).queryByRole('combobox')).toBeNull()
+    }
+    expect(core.ops).toHaveLength(1)
   })
 
   it('a_cell_edit_shows_in_the_visual_editor', async () => {
@@ -267,6 +297,27 @@ describe('the sheet view', () => {
     await waitFor(() => expect(cell(screen.getByRole('grid'), 'A4')).toHaveAccessibleName(es.sheet.grid.cell('A', 4, 'Y')))
   })
 
+  it('a paste with the focus on a row number goes in from its column A', async () => {
+    const { user, core } = await mountSheetApp()
+    const grid = await showSheet(user)
+    await user.click(rowHeader(grid, 5))
+    clipboardOnPage('paste', 'Y\tnormal')
+    expect(core.ops).toEqual([{ type: 'paste', row: 5, col: 0, cells: [['Y', 'normal']] }])
+    await waitFor(() => expect(cell(screen.getByRole('grid'), 'A5')).toHaveAccessibleName(es.sheet.grid.cell('A', 5, 'Y')))
+  })
+
+  it('a paste over the file name’s cell changes nothing and says why', async () => {
+    const { user, core } = await mountSheetApp()
+    const grid = await showSheet(user)
+    const before = JSON.stringify(core.grid)
+    // From the row above, over A2 too.
+    await user.click(cell(grid, 'A1'))
+    clipboardOnPage('paste', 'Profile Name\nother.csv')
+    await waitFor(() => expect(errors()).toHaveTextContent(es.errors.cause.grid.protected_cell('A2')))
+    expect(JSON.stringify(core.grid)).toBe(before)
+    expect(cell(screen.getByRole('grid'), 'A2')).toHaveAccessibleName(es.sheet.grid.readOnlyCell('A', 2, 'small.csv'))
+  })
+
   it('copy_and_paste_are_left_alone_in_a_cell_field_and_outside_the_grid', async () => {
     const { user, core } = await mountSheetApp()
     const grid = await showSheet(user)
@@ -301,6 +352,29 @@ describe('the sheet view', () => {
     // Its row's other cells are the profile's.
     await user.keyboard('{ArrowRight}{Enter}')
     expect(within(grid).getByRole('combobox', { name: es.sheet.grid.editLabel('B', 2) })).toHaveFocus()
+  })
+
+  it('the file name’s row cannot be deleted, nor can a row go before it: nothing is sent', async () => {
+    const { user, core } = await mountSheetApp()
+    const grid = await showSheet(user)
+    const { insertRow, deleteRows, moveUp, moveDown } = es.sheet.toolbar
+    const off = () => [insertRow, deleteRows, moveUp, moveDown].filter((name) => button(name).getAttribute('aria-disabled') === 'true')
+    // Its own row selected, and Delete.
+    await user.click(rowHeader(grid, 2))
+    expect(off()).toEqual([deleteRows, moveUp, moveDown])
+    await user.keyboard('{Delete}')
+    expect(notices()).toHaveTextContent(es.errors.cause.grid.protected_cell('A2'))
+    // The row above can't get one after it, nor go down; the row below can't go up.
+    await user.click(rowHeader(grid, 1))
+    expect(off()).toEqual([insertRow, moveUp, moveDown])
+    await user.click(button(insertRow))
+    await user.click(button(moveDown))
+    await user.click(rowHeader(grid, 3))
+    expect(off()).toEqual([moveUp])
+    await user.click(button(moveUp))
+    await user.click(rowHeader(grid, 4))
+    expect(off()).toEqual([])
+    expect(core.ops).toEqual([])
   })
 
   it('fixed_rows_open_the_sheet_at_their_row', async () => {
@@ -517,6 +591,33 @@ describe('the sheet view', () => {
     await check('a cell being edited, with its suggestions')
     await act(async () => {})
   })
+
+  it('axe finds nothing with findings on the cells, in a mode that does not run, nor with two outputs on one gesture', { timeout: 60_000 }, async () => {
+    const core = new SheetCore(BLUETOOTH_CSV.replace('B,normal,mp_center_sip', 'B,normal,mp_center_puff'))
+    const inCell = (severity: Finding['severity'], cellName: string): Finding => ({
+      severity,
+      mode: 1,
+      input: null,
+      cell_row: Number(cellName.slice(1)),
+      code: 'validator',
+      problem: { cell_row: Number(cellName.slice(1)), cell: cellName, is_error: severity === 'serious', code: 'row_without_output' },
+    })
+    core.extraFindings = [inCell('serious', 'B4'), inCell('warning', 'C5')]
+    const { user } = await mountSheetApp(core)
+    const check = async (what: string) => {
+      const r = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+      expect(r.violations.map((v) => `${what}: ${v.id} ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`)).toEqual([])
+    }
+    // The visual view, with the panel of the gesture that has two outputs.
+    await gesture(user, 'Soplo fuerte · tubo central')
+    await check('the visual view, with two outputs on one gesture')
+    const grid = await showSheet(user)
+    expect(cell(grid, 'B4')).toHaveAttribute('aria-invalid', 'true')
+    await check('the sheet, with findings on its cells')
+    await user.click(sheetTab(/^Modo 2/))
+    expect(screen.getByText(modeStateText(es, { code: 'not_usb', channel: 'bluetooth' })!)).toBeVisible()
+    await check('the sheet of a mode that does not run')
+  })
 })
 
 describe('edits while another one is on its way', () => {
@@ -595,6 +696,110 @@ describe('edits while another one is on its way', () => {
     // The row now on 6 (the infrared one) is as it was.
     expect(core.grid[5]).toEqual(['ir_play', 'normal', 'lip'])
     expect(core.grid).toHaveLength(17)
+  })
+
+  it('a field open while a cell edit ahead of it goes out stays on its row, even if that leaves two rows alike', async () => {
+    // Row 5 has only its output, and row 6 nothing: once A5 is emptied, the two hold the same.
+    const tied = ['Profile Name,,Mode one', 'small.csv', 'XBox Outputs,Function,usb', 'A,normal,mp_center_puff', 'B', ',', 'X,normal,lip', ''].join('\n')
+    const { user, core } = await mountSheetApp(new SheetCore(tied))
+    const grid = await showSheet(user)
+    const release = core.hold('editSheet')
+    await user.click(cell(grid, 'A5'))
+    await user.keyboard('{Enter}')
+    await user.clear(within(grid).getByRole('combobox'))
+    await user.keyboard('{Enter}')
+    // The next cell is being typed in when the first edit comes back: a cell moves no row.
+    await user.keyboard('Y')
+    release()
+    await waitFor(() => expect(cell(screen.getByRole('grid'), 'A5')).toHaveAccessibleName(es.sheet.grid.cell('A', 5, '')))
+    const field = within(screen.getByRole('grid')).getByRole('combobox', { name: es.sheet.grid.editLabel('A', 6) })
+    expect(field).toHaveValue('Y')
+    expect(field).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(core.ops.at(-1)).toEqual({ type: 'set_cell', row: 6, col: 0, value: 'Y' }))
+  })
+
+  it('a suggestion taken while the rows are changing stays in the field, to be confirmed again', async () => {
+    const { user, core } = await mountSheetApp()
+    const grid = await showSheet(user)
+    const release = core.hold('editSheet')
+    await user.click(rowHeader(grid, 7))
+    await user.click(button(es.sheet.toolbar.insertRow))
+    await user.click(cell(screen.getByRole('grid'), 'C5'))
+    await user.keyboard('li{ArrowDown}{Enter}')
+    expect(notices()).toHaveTextContent(es.sheet.rowsMoving.confirmAgain)
+    const field = within(screen.getByRole('grid')).getByRole('combobox', { name: es.sheet.grid.editLabel('C', 5) })
+    // The word chosen, not the two letters typed to find it; and its list is closed.
+    expect(field).toHaveValue('lip')
+    expect(field).toHaveAttribute('aria-expanded', 'false')
+    release()
+    await waitFor(() => expect(core.grid).toHaveLength(18))
+    await waitFor(() => expect(within(screen.getByRole('grid')).getAllByRole('rowheader')).toHaveLength(9))
+    await user.click(field)
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(core.ops.at(-1)).toEqual({ type: 'set_cell', row: 5, col: 2, value: 'lip' }))
+  })
+
+  it('a field whose row an edit ahead deletes closes, and a notice says what was typed and where', async () => {
+    const { user, core } = await mountSheetApp()
+    const grid = await showSheet(user)
+    const release = core.hold('editSheet')
+    await user.click(rowHeader(grid, 5))
+    await user.click(button(es.sheet.toolbar.deleteRows))
+    await user.click(cell(screen.getByRole('grid'), 'C5'))
+    await user.keyboard('lip{Enter}')
+    expect(within(screen.getByRole('grid')).getByRole('combobox')).toHaveValue('lip')
+    release()
+    await waitFor(() => expect(notices()).toHaveTextContent(es.sheet.rowsMoving.rowGone('C5', 'lip')))
+    expect(within(screen.getByRole('grid')).queryByRole('combobox')).toBeNull()
+    // Nothing is written in the row that took its place.
+    expect(core.ops).toEqual([{ type: 'delete_rows', rows: [5] }])
+    expect(core.grid[4]).toEqual(['ir_play', 'normal', 'lip'])
+  })
+
+  describe.each([
+    ['another sheet’s tab', () => sheetTab(/^Modo 2/)],
+    ['the visual view', () => button(es.sheet.surface.visual)],
+  ])('leaving for %s with a field still open', (_, way) => {
+    /** A row being inserted after row 7, and A4 typed in and left (confirmed) meanwhile: its field stays open. */
+    async function withAnOpenField() {
+      const app = await mountSheetApp()
+      const grid = await showSheet(app.user)
+      const release = app.core.hold('editSheet')
+      await app.user.click(rowHeader(grid, 7))
+      await app.user.click(button(es.sheet.toolbar.insertRow))
+      await app.user.click(cell(screen.getByRole('grid'), 'A4'))
+      await app.user.keyboard('Y')
+      await app.user.click(screen.getByText(es.sheet.help))
+      expect(notices()).toHaveTextContent(es.sheet.rowsMoving.confirmAgain)
+      expect(within(screen.getByRole('grid')).getByRole('combobox')).toHaveValue('Y')
+      return { ...app, release }
+    }
+
+    it('writes what it holds once the rows are still', async () => {
+      const { user, core, release } = await withAnOpenField()
+      release()
+      await waitFor(() => expect(within(screen.getByRole('grid')).getAllByRole('rowheader')).toHaveLength(9))
+      expect(within(screen.getByRole('grid')).getByRole('combobox')).toHaveValue('Y')
+      await user.click(way())
+      await waitFor(() =>
+        expect(core.ops).toEqual([
+          { type: 'insert_row', after: 7 },
+          { type: 'set_cell', row: 4, col: 0, value: 'Y' },
+        ]),
+      )
+      expect(screen.queryByRole('combobox', { name: es.sheet.grid.editLabel('A', 4) })).toBeNull()
+    })
+
+    it('says it was not written if the rows are still changing', async () => {
+      const { user, core, release } = await withAnOpenField()
+      await user.click(way())
+      expect(notices()).toHaveTextContent(es.sheet.rowsMoving.notWritten('A4', 'Y'))
+      release()
+      await waitFor(() => expect(core.grid).toHaveLength(18))
+      expect(core.ops).toEqual([{ type: 'insert_row', after: 7 }])
+      expect(core.grid[3][0]).toBe('A')
+    })
   })
 
   it('Ctrl+Z twice in a row undoes twice, one step after the other', async () => {

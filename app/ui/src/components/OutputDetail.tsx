@@ -30,7 +30,9 @@ export function OutputDetail({ output, mode, rows, onChooseGesture, onClose }: P
   const moveRow = useAppState((e) => e.moveRow)
   // Where the last gesture was moved to, and from which drop-down: its new line gives that drop-down the focus back. Each
   // line is keyed by its row and its gesture: moving keeps the row's number but changes its gesture, so the line is a new
-  // one and takes the focus when it appears (the confirm button the focus was on is gone).
+  // one and takes the focus when it appears (the confirm button the focus was on is gone). It is forgotten when the move
+  // ends: by then the new line is there. If the move was not done there is none, and a line that comes to that gesture
+  // later, from another edit, does not take the focus.
   const [moved, setMoved] = useState<{ to: string; field: GestureField } | null>(null)
   const gestures = outputGestures(rows).get(output) ?? []
   const kind = useGameController()
@@ -79,8 +81,9 @@ export function OutputDetail({ output, mode, rows, onChooseGesture, onClose }: P
                     focusField={moved?.to === inputOf(f) ? moved.field : undefined}
                     onMove={(to, field) => {
                       if (at === null) return
-                      setMoved({ to, field })
-                      void moveRow(mode, at, inputOf(f), to)
+                      const mine = { to, field }
+                      setMoved(mine)
+                      void moveRow(mode, at, inputOf(f), to).then(() => setMoved((now) => (now === mine ? null : now)))
                     }}
                   />
                   <Button

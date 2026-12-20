@@ -23,8 +23,9 @@
 //! so from mode 2 on the two have to number them the same ([`mode_divergence`]): otherwise a row that changes mode takes the
 //! controller to a different one from the one shown.
 
-use sheetfile::{ProfileFile, SheetType};
+use sheetfile::{ProfileFile, SheetType, is_blank_line};
 
+use crate::grid::{as_u32, last_row};
 use crate::modes::MAX_MODES;
 use crate::{OpenedSheet, PrefsReason, Problem, ProblemCode, SeenAs};
 
@@ -93,17 +94,14 @@ pub(crate) struct SeenSheet {
 
 /// The sheets of `profile` as the app sees them, in order ([`SeenSheet`]).
 pub(crate) fn seen_sheets(profile: &ProfileFile) -> Vec<SeenSheet> {
-    // `is_blank_line` of `sheetfile`: the row has no cells, or has just one and it is whitespace.
-    let blank = |f: &Vec<String>| f.is_empty() || (f.len() == 1 && f[0].trim().is_empty());
     let sheets = &profile.document.sheets;
     sheets
         .iter()
         .enumerate()
         .map(|(i, h)| {
             let next = sheets.get(i + 1).map(|s| s.start_row);
-            let until = next.unwrap_or(profile.grid.len() + 1);
-            let whitespace =
-                (h.start_row + 3..until).find(|&f| profile.grid.get(f - 1).is_some_and(blank));
+            let blank = |r: usize| profile.grid.get(r - 1).is_some_and(|f| is_blank_line(f));
+            let whitespace = (h.start_row + 3..=last_row(profile, i)).find(|&r| blank(r));
             SeenSheet {
                 kind: h.sheet_type,
                 row: h.start_row,
@@ -206,10 +204,7 @@ pub(crate) fn mode_divergence(l: &FirmwareReading, seen: &[SeenSheet]) -> Option
     // At least one of the two has a row there: otherwise they would not differ.
     let row = app_row.into_iter().chain(controller_row).min()?;
     // Only the side whose row is `row`: the other one's, if any, is a later sheet.
-    let mode = |side: Option<usize>| {
-        side.filter(|&r| r == row)
-            .map(|_| u32::try_from(index + 1).unwrap_or(u32::MAX))
-    };
+    let mode = |side: Option<usize>| side.filter(|&r| r == row).map(|_| as_u32(index + 1));
     Some(Divergence {
         index,
         row,

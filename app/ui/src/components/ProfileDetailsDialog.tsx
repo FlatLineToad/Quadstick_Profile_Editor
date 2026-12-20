@@ -11,6 +11,8 @@
 // is created, that it is being looked for), its own, the image chosen or that it goes on saving; announced when it
 // changes). Beside them, the card as Games will show it: the cover cropped to 2:3 from the centre, with the slot's and the
 // platform's corners.
+// - and, editing, «Borrar perfil», apart from the other buttons: it asks first (what is lost, what stays), and then the
+//   core deletes the file, its details and its cover, leaving a copy in the backups folder.
 // The core's refusals show under the field they belong to; any other error (an import the core refuses, a disk failure),
 // under the fields: none is lost. While it is being sent the primary button is disabled and Enter does nothing. Esc and
 // «Cancelar» close it without doing anything, and the focus goes back to what opened it; while it is being sent they do
@@ -18,6 +20,16 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { FileText, ImagePlus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Cover } from '@/components/Cover'
 import { CoverCorners } from '@/components/CoverCorners'
@@ -28,7 +40,7 @@ import type { GameView } from '@/api/generated/GameView'
 import type { StandaloneProfileView } from '@/api/generated/StandaloneProfileView'
 import { coverKey } from '@/logic/covers'
 import { slotOf } from '@/logic/slots'
-import { useAppState, type AppState, type ProfileDetailsRequest } from '@/state'
+import { sameFile, useAppState, type AppState, type ProfileDetailsRequest } from '@/state'
 import { useTexts } from '@/i18n/state'
 
 /** The four platforms, in the order they are offered. */
@@ -95,6 +107,10 @@ function Content({ request, onBusy }: { request: ProfileDetailsRequest; onBusy: 
   const td = t.profileDetails
   const submitDetails = useAppState((e) => e.submitProfileDetails)
   const chooseCoverImage = useAppState((e) => e.chooseCoverImage)
+  const deleteProfile = useAppState((e) => e.deleteProfile)
+  // Deleting the open profile loses what it has unsaved: the question says so.
+  const losesChanges = useAppState((e) => request.mode === 'edit' && e.hasChanges && sameFile(request.file, e.openProfile))
+  const [asking, setAsking] = useState(false)
   const card = useAppState((e) => (request.mode === 'edit' ? cardOf(e, request.file) : null))
   const slot = useAppState((e) => (request.mode === 'edit' && e.slots ? slotOf(e.slots, request.file) : null))
   const id = useId()
@@ -200,6 +216,23 @@ function Content({ request, onBusy }: { request: ProfileDetailsRequest; onBusy: 
     clear('cover')
     // The button is disabled now: the focus goes to «Elegir imagen…», next to it.
     chooseButton.current?.focus()
+  }
+
+  const remove = async () => {
+    if (request.mode !== 'edit' || sending.current) return
+    sending.current = true
+    onBusy(true)
+    setPending(true)
+    setErrors({})
+    try {
+      const error = await deleteProfile(request.file, losesChanges)
+      // Deleted: the store has closed the dialog.
+      if (error !== null) setErrors({ general: errorText(error, context) })
+    } finally {
+      sending.current = false
+      onBusy(false)
+      setPending(false)
+    }
   }
 
   const changed =
@@ -341,6 +374,13 @@ function Content({ request, onBusy }: { request: ProfileDetailsRequest; onBusy: 
         <FieldError id={`${id}-general-error`} text={errors.general} />
 
         <DialogFooter>
+          {request.mode === 'edit' && (
+            // On its own at the start of the line, away from «Guardar»: an imprecise pointer does not go from one to the other.
+            <Button variant="secondary" className="mr-auto" aria-disabled={pending || undefined} onClick={() => !sending.current && setAsking(true)}>
+              <Trash2 aria-hidden="true" />
+              {td.delete}
+            </Button>
+          )}
           <DialogClose asChild>
             <Button variant="secondary" aria-disabled={pending || undefined}>
               {td.cancel}
@@ -354,6 +394,32 @@ function Content({ request, onBusy }: { request: ProfileDetailsRequest; onBusy: 
           </Button>
         </DialogFooter>
       </form>
+
+      <AlertDialog open={asking} onOpenChange={(o) => !o && setAsking(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="wrap-anywhere">{td.deleteTitle(request.initial.name)}</AlertDialogTitle>
+            <AlertDialogDescription asChild className="text-foreground">
+              <div className="grid gap-2">
+                {losesChanges && <p className="font-medium">{td.deleteChanges}</p>}
+                <p>{td.deleteText}</p>
+                {card !== null && 'appid' in card && <p>{td.deleteGame}</p>}
+                {slot !== null && <p>{td.deleteSlot(slot)}</p>}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button variant="secondary">{td.cancel}</Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button variant="danger" onClick={() => void remove()}>
+                {td.delete}
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DialogContent>
   )
 }

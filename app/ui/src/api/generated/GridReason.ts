@@ -5,4 +5,4 @@
  * ([`crate::ProfileError::Grid`]); [`GridReason::Stale`] also refuses an edit that names a mode by its number. Rows count
  * from 1, as the CSV numbers them; columns from 0 (A is 0). Nothing is changed when it is refused.
  */
-export type GridReason = { "code": "no_such_row", row: number, } | { "code": "row_moved", row: number, } | { "code": "no_such_column", col: number, } | { "code": "protected_cell", row: number, col: number, } | { "code": "would_not_open" } | { "code": "stale" };
+export type GridReason = { "code": "no_such_row", row: number, } | { "code": "row_moved", row: number, } | { "code": "no_such_column", col: number, } | { "code": "protected_cell", row: number, col: number, } | { "code": "already_there", row: number, } | { "code": "would_not_open" } | { "code": "stale" };

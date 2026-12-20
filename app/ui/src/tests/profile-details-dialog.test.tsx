@@ -381,3 +381,73 @@ describe('the profile details dialog', () => {
     }
   })
 })
+
+describe('deleting the profile from its details', () => {
+  const question = (name: string) => screen.findByRole('alertdialog', { name: t.deleteTitle(name) })
+
+  it('asks first, with «Cancelar» focused, and cancelling returns to the dialog', async () => {
+    const app = await mountApp()
+    const drop = vi.spyOn(app.api, 'deleteProfile')
+    await app.user.click(await screen.findByRole('button', { name: t.editAria('Puff tests') }))
+    const box = await dialog()
+    await app.user.click(within(box).getByRole('button', { name: t.delete }))
+    const ask = await question('Puff tests')
+    expect(ask).toHaveAccessibleDescription(expect.stringContaining(t.deleteText))
+    // Neither a game's, nor open with changes, nor in a slot: nothing is said about those.
+    expect(ask).not.toHaveTextContent(t.deleteGame)
+    expect(ask).not.toHaveTextContent(t.deleteChanges)
+    expect(within(ask).getByRole('button', { name: t.cancel })).toHaveFocus()
+    await app.user.click(within(ask).getByRole('button', { name: t.cancel }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(drop).not.toHaveBeenCalled()
+    expect(within(await dialog()).getByRole('button', { name: t.delete })).toHaveFocus()
+  })
+
+  it('confirmed, the card goes, the notice says where the copy is and the focus goes to the screen’s title', async () => {
+    const app = await mountApp()
+    await app.user.click(await screen.findByRole('button', { name: t.editAria('Puff tests') }))
+    await app.user.click(within(await dialog()).getByRole('button', { name: t.delete }))
+    await app.user.click(within(await question('Puff tests')).getByRole('button', { name: t.delete }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    const grid = screen.getByRole('list', { name: es.games.gameList })
+    expect(within(grid).queryByRole('button', { name: /^Puff tests/ })).toBeNull()
+    // Shown, and said by the screen reader's live region: two nodes.
+    expect(await screen.findAllByText(/Puff_tests\.deleted\./)).not.toHaveLength(0)
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+  })
+
+  it('a game’s open profile with changes: the question says the game stays and the changes are lost', async () => {
+    const app = await mountApp()
+    await screen.findByRole('button', { name: t.editAria('Árbol de Cristal') })
+    const { games, openGame } = app.store.getState()
+    await act(() => openGame(games!.find((g) => g.appid === 2100120)!))
+    await act(() => app.store.getState().assign(1, 'mp_left_puff', 'dpad_N'))
+    act(() => app.store.getState().goTo('games'))
+    await app.user.click(await screen.findByRole('button', { name: t.editAria('Árbol de Cristal') }))
+    await app.user.click(within(await dialog()).getByRole('button', { name: t.delete }))
+    const ask = await question('Árbol de Cristal')
+    expect(ask).toHaveTextContent(t.deleteChanges)
+    expect(ask).toHaveTextContent(t.deleteGame)
+    await app.user.click(within(ask).getByRole('button', { name: t.delete }))
+    await waitFor(() => expect(app.store.getState().openProfile).toBeNull())
+    expect(app.store.getState().hasChanges).toBe(false)
+  })
+
+  it('refused by the core: the dialog stays and shows why', async () => {
+    const app = await mountApp()
+    vi.spyOn(app.api, 'deleteProfile').mockRejectedValueOnce({ kind: 'io', text: 'access denied', cause: { kind: 'io', reason: 'permission_denied', detail: 'x' } })
+    await app.user.click(await screen.findByRole('button', { name: t.editAria('Puff tests') }))
+    await app.user.click(within(await dialog()).getByRole('button', { name: t.delete }))
+    await app.user.click(within(await question('Puff tests')).getByRole('button', { name: t.delete }))
+    const box = await dialog()
+    expect(await within(box).findByRole('alert')).toBeInTheDocument()
+    expect(nameField(box)).toHaveValue('Puff tests')
+  })
+
+  it('is not there when creating', async () => {
+    const app = await mountApp()
+    const box = await openNew(app)
+    expect(within(box).queryByRole('button', { name: t.delete })).toBeNull()
+  })
+})

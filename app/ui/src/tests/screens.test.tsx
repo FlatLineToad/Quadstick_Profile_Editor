@@ -295,6 +295,8 @@ describe('modes in the editor', () => {
   type User = Awaited<ReturnType<typeof mountApp>>['user']
   const tabs = () => within(screen.getByRole('tablist', { name: es.editor.modes.tabsLabel })).getAllByRole('tab')
   const tab = (n: number, name: string | null = null) => screen.getByRole('tab', { name: new RegExp(`^${modeName(n, name)}`) })
+  // What the tab of a mode just added says too: nothing leads to it yet.
+  const notReached = es.editor.modes.flaws.mode_unreachable
   const selectedTab = () => tabs().find((x) => x.getAttribute('aria-selected') === 'true')!
   const press = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
   const nameField = () => screen.getByRole('textbox', { name: es.editor.modes.nameLabel })
@@ -365,20 +367,20 @@ describe('modes in the editor', () => {
     expect(nameField()).toHaveValue('Menus 2')
     await user.clear(nameField())
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(selectedTab()).toHaveTextContent(/^Modo 4$/))
+    await waitFor(() => expect(selectedTab()).toHaveTextContent(`Modo 4 ${notReached}`))
 
     // The mode with no name proposes nothing; one with a name proposes «name (copy)».
     await press(user, es.editor.modes.duplicate)
     expect(nameField()).toHaveValue('')
     await user.click(screen.getByRole('button', { name: es.editor.modes.accept }))
     await waitFor(() => expect(tabs()).toHaveLength(5))
-    expect(selectedTab()).toHaveTextContent(/^Modo 5$/)
+    expect(selectedTab()).toHaveTextContent(`Modo 5 ${notReached}`)
 
     // A mode with no rows is removed without asking, and the one before is shown.
     await press(user, es.editor.modes.remove)
     await waitFor(() => expect(tabs()).toHaveLength(4))
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    expect(selectedTab()).toHaveTextContent(/^Modo 4$/)
+    expect(selectedTab()).toHaveTextContent(`Modo 4 ${notReached}`)
     expect(selectedTab()).toHaveFocus()
 
     await user.click(tab(2, 'Drive with joystick'))
@@ -546,7 +548,7 @@ describe('modes in the editor', () => {
     await screen.findByText(es.changesBar.saved)
     await addOne()
     await waitFor(() => expect(tabs()).toHaveLength(5))
-    expect(selectedTab()).toHaveTextContent(/^Modo 5$/)
+    expect(selectedTab()).toHaveTextContent(`Modo 5 ${notReached}`)
     await discardConfirming(user)
     await waitFor(() => expect(tabs()).toHaveLength(4))
     expect(selectedTab()).toBe(tabs()[3])

@@ -100,6 +100,8 @@ function gridReasonText(reason: GridReason): string {
       return g.no_such_column(column(reason.col))
     case 'protected_cell':
       return g.protected_cell(`${column(reason.col)}${reason.row}`)
+    case 'already_there':
+      return g.already_there(reason.row)
     case 'would_not_open':
       return g.would_not_open
     case 'stale':

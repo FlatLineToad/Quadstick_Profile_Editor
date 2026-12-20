@@ -41,7 +41,7 @@ function rustCommands(): Map<string, string[]> {
 describe('contract with the Tauri layer', () => {
   it('there is one method per command of handler(), with the same name in camelCase', () => {
     const rust = rustCommands()
-    expect(rust.size).toBe(75)
+    expect(rust.size).toBe(76)
     const methods = Object.keys(COMMANDS).sort()
     expect(methods).toEqual([...rust.keys()].map(toCamel).sort())
     for (const [command, args] of rust) {

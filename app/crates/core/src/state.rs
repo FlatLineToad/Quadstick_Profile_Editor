@@ -15,7 +15,7 @@ use profiles::{
     Editing, Format, GamePlatform, GridOp, ImportReport, PrefScope, ProfileError, ProfileOnDisk,
     ProfileStore, ProfileView, Renumbered, SheetVocabulary, set_internal_name,
 };
-use protocol::{Capabilities, Fitted, Telemetry, is_profile};
+use protocol::{Capabilities, Fitted, Telemetry, is_profile, same_name};
 
 use crate::controller::Connection;
 use crate::folder::{SettingsRead, read_settings, update_settings};
@@ -634,6 +634,75 @@ impl Core {
             self.remember_platform(platform);
         }
         Ok(())
+    }
+
+    /// Deletes the profile `file` of the folder (the "Profile details" dialog, once confirmed): its CSV, its entry in the
+    /// index and its own cover, leaving a copy in the backups folder ([`ProfileStore::delete_profile`]). Gives the path of that
+    /// copy, or `None` if the CSV was already gone. **What the controller holds is not touched**: if the profile is in one of
+    /// its slots, it stays there.
+    ///
+    /// If it is the open profile, it is closed: with unsaved changes only if `discard_changes` says that losing them was
+    /// confirmed ([`CoreError::PendingChanges`] otherwise, and nothing is deleted), and then the controller stops trying
+    /// them. The unsaved changes of **another** open profile neither matter nor change.
+    ///
+    /// If what the controller holds of it could not be written to the PC yet ([`Core::pc_copy_stale`]), it is written
+    /// first, so that the copy has it; if it still cannot be, its error is given and nothing is deleted. A save of it that
+    /// was interrupted is forgotten: on reconnecting, it would bring the deleted profile back.
+    pub fn delete_profile(
+        &mut self,
+        file: &str,
+        discard_changes: bool,
+    ) -> Result<Option<String>, CoreError> {
+        let is_open = self
+            .open_profile
+            .as_ref()
+            .is_some_and(|a| same_name(&a.disk.file, file));
+        if is_open && !discard_changes && self.has_changes() {
+            return Err(CoreError::PendingChanges);
+        }
+        if self
+            .pending_pc_copy
+            .as_ref()
+            .is_some_and(|p| same_name(&p.file, file))
+        {
+            self.retry_pending_copy()?;
+        }
+        let backup = self.store_mut()?.delete_profile(file).map_err(file_error)?;
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|p| same_name(&p.file, file))
+        {
+            self.pending = None;
+        }
+        if is_open {
+            if self.has_changes()
+                && let Err(e) = self.revert_controller()
+            {
+                // As on closing the app: closing the port is the same thing for the controller.
+                self.record(
+                    Level::Error,
+                    format!("{e}: the port is closed so the controller goes back to what is saved"),
+                );
+                self.disconnect();
+            }
+            self.open_profile = None;
+            self.forget_live();
+        }
+        let copy = backup
+            .as_deref()
+            .and_then(Path::file_name)
+            .map(|n| n.to_string_lossy().into_owned());
+        self.record(
+            Level::Info,
+            match copy {
+                Some(copy) => {
+                    format!("deleted profile {file}; there is a copy in the backups folder: {copy}")
+                }
+                None => format!("deleted profile {file}, whose file was already gone"),
+            },
+        );
+        Ok(backup.map(|p| p.to_string_lossy().into_owned()))
     }
 
     /// The image at `path` as it would become a profile's own cover, for the "Profile details" dialog to show it, or

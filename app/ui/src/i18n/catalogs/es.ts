@@ -542,6 +542,7 @@ export const es = {
         no_such_column: (column: string) => `La columna ${column} no se puede editar: la hoja va de la A a la L. No ha cambiado nada.`,
         protected_cell: (cell: string) =>
           `La celda ${cell} guarda el nombre de fichero del perfil, que lleva la app: no se puede cambiar, ni borrar o mover su fila. No ha cambiado nada.`,
+        already_there: (row: number) => `Ese gesto ya activa lo mismo, en la fila ${row}, así que no ha cambiado nada.`,
         would_not_open:
           'Con ese cambio la app no podría volver a abrir el perfil (por ejemplo, si no quedara ningún modo). No ha cambiado nada.',
         stale:
@@ -910,6 +911,14 @@ export const es = {
     save: 'Guardar',
     cancel: 'Cancelar',
     editAria: (name: string) => `Editar los datos de «${name}»`,
+    delete: 'Borrar perfil',
+    deleteTitle: (name: string) => `¿Borrar «${name}»?`,
+    deleteText: 'Su fichero sale de la carpeta de perfiles, y queda una copia en la carpeta de copias de seguridad de la app.',
+    deleteGame: 'El juego sigue en la lista, sin perfil.',
+    deleteChanges: 'Se pierden los cambios sin guardar.',
+    deleteSlot: (slot: number) => `El mando conserva su copia, en la ranura ${slot}.`,
+    deleted: (name: string, copy: string | null) =>
+      copy === null ? `Se ha borrado «${name}».` : `Se ha borrado «${name}». Hay una copia en ${copy}`,
   },
 
   editor: {
@@ -964,6 +973,10 @@ export const es = {
       removeText: (rows: number) => `Sus ${rows} ${isOne(rows) ? 'fila sale' : 'filas salen'} del perfil. «Descartar» lo recupera mientras no se guarde.`,
       lightsElsewhere: (n: number) => `El mando está en el modo ${n}: las luces del mapa se encienden en esa pestaña.`,
       warning: 'Aviso',
+      flaws: {
+        mode_unreachable: 'Aviso: no se llega nunca',
+        mode_no_exit: 'Aviso: sin salida',
+      },
     },
   },
 
@@ -1353,10 +1366,14 @@ export const es = {
     rowsMoving: {
       notDone: 'No se ha hecho: las filas aún estaban cambiando. Vuelve a intentarlo.',
       confirmAgain: 'Las filas aún están cambiando: vuelve a confirmar la celda.',
+      rowGone: (cell: string, text: string) =>
+        text === '' ? `La fila de ${cell} ya no está.` : `La fila de ${cell} ya no está: no se ha escrito «${text}».`,
+      notWritten: (cell: string, text: string) =>
+        text === '' ? `No se ha vaciado ${cell}: las filas aún estaban cambiando.` : `No se ha escrito «${text}» en ${cell}: las filas aún estaban cambiando.`,
     },
     grid: {
       label: (sheet: string) => `Filas de ${sheet}`,
-      help: 'Las flechas pasan de una celda a otra. Para editar una celda: Intro o F2. Intro confirma y baja; Tab confirma y pasa a la derecha; Esc deja la celda como estaba. Un número de fila selecciona su fila (con Ctrl o Mayús, más de una). Ctrl+C copia las filas seleccionadas o la celda; Ctrl+V pega desde la celda con el foco.',
+      help: 'Las flechas pasan de una celda a otra. Para editar una celda: Intro, F2 o «Editar celda». Intro confirma y baja; Tab confirma y pasa a la derecha; Esc deja la celda como estaba. Un número de fila selecciona su fila (con Ctrl o Mayús, más de una). Ctrl+C copia las filas seleccionadas o la celda; Ctrl+V pega desde la celda con el foco.',
       rowColumn: 'Fila',
       column: (letter: string) => `Columna ${letter}`,
       rowHeader: (row: number) => `Fila ${row}`,
@@ -1376,7 +1393,8 @@ export const es = {
       action: 'Acción',
     },
     toolbar: {
-      label: 'Filas',
+      label: 'Celda y filas',
+      editCell: 'Editar celda',
       insertRow: 'Insertar fila',
       deleteRows: 'Borrar filas',
       moveUp: 'Subir',
@@ -1396,11 +1414,14 @@ export const es = {
     help: 'Ajustes que cambian cuando este modo está activo. Los demás modos usan el valor del perfil.',
     elsewhere: (value: string) => `en el resto del perfil: ${value}`,
     remove: 'Quitar',
-    removeAria: (setting: string) => `Quitar «${setting}» de este modo`,
+    inModeAria: (setting: string, mode: number) => `${setting} en el modo ${mode}`,
+    removeAria: (setting: string, mode: number) => `Quitar «${setting}» del modo ${mode}`,
     add: 'Añadir ajuste',
     addAria: (mode: number) => `Añadir ajuste solo para el modo ${mode}`,
     setting: 'Ajuste',
     confirmAdd: 'Añadir',
+    settingAria: (mode: number) => `Ajuste para el modo ${mode}`,
+    confirmAddAria: (mode: number) => `Añadir al modo ${mode}`,
     cancel: 'Cancelar',
     written: (text: string) => `En el fichero pone «${text}».`,
     zeroUsesShared: 'Con 0, el modo toma el valor común a sorbo y soplo.',

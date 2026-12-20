@@ -1,9 +1,11 @@
-// The four buttons of the mode on screen, on the line of the tabs: «Add mode», «Rename», «Duplicate» and «Remove». Small and together,
-// not a menu: with an imprecise pointer a menu is two targets. Add, rename and duplicate ask for the name in a dialog; remove asks
+// The line under the mode tabs (the owner's wish, 2026-12-18, as yoke has it): «Add mode» and, after the name of the mode on screen,
+// what can be done with it: «Rename», «Duplicate» and «Remove». Discreet to look at (no border), but with the height of any other
+// small button, for an imprecise pointer; and together, not a menu, which would be two targets. Add, rename and duplicate ask for the name in a dialog; remove asks
 // only if the mode has rows with an output (they leave the profile, and «Descartar» brings them back until it is saved).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { ModeView } from '@/api/generated/ModeView'
+import { ModeName } from '@/components/ModeHeader'
 import { ModeNameDialog } from '@/components/ModeNameDialog'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,6 +47,7 @@ export function ModeActions({ modes, selected, onSelect, addOnly = false }: Prop
   const renameMode = useAppState((e) => e.renameMode)
   const removeMode = useAppState((e) => e.removeMode)
   const [open, setOpen] = useState<Open>(null)
+  const labelId = useId()
   const confirmed = useRef(false)
   const mode = modes.find((m) => m.n === selected) ?? modes[0]
   const full = modes.length >= MAX_MODES
@@ -98,24 +101,28 @@ export function ModeActions({ modes, selected, onSelect, addOnly = false }: Prop
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button variant="secondary" size="sm" disabled={full} onClick={() => setOpen('add')}>
+      <div data-region="mode-actions" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button variant="ghost" size="sm" className="px-2" disabled={full} onClick={() => setOpen('add')}>
           <Plus aria-hidden="true" />
           {tm.add}
         </Button>
         {!addOnly && (
-          <>
-            <Button variant="secondary" size="sm" onClick={() => setOpen('rename')}>
+          <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-1 border-l border-border pl-3">
+            <span id={labelId} className="mr-1 text-sm text-muted-foreground wrap-anywhere">
+              <ModeName n={mode.n} name={mode.name} />
+            </span>
+            <Button variant="ghost" size="sm" className="px-2" onClick={() => setOpen('rename')}>
               <Pencil aria-hidden="true" />
               {tm.rename}
             </Button>
-            <Button variant="secondary" size="sm" disabled={full} onClick={() => setOpen('duplicate')}>
+            <Button variant="ghost" size="sm" className="px-2" disabled={full} onClick={() => setOpen('duplicate')}>
               <Copy aria-hidden="true" />
               {tm.duplicate}
             </Button>
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
+              className="px-2"
               disabled={alone}
               onClick={() => {
                 if (rows === 0) void remove()
@@ -125,7 +132,7 @@ export function ModeActions({ modes, selected, onSelect, addOnly = false }: Prop
               <Trash2 aria-hidden="true" />
               {tm.remove}
             </Button>
-          </>
+          </div>
         )}
       </div>
       {full && <p className="w-full help">{tm.addLimit(MAX_MODES)}</p>}

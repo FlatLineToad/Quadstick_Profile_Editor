@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Quadstick Profile Editor",
   "mainBinaryName": "qpe",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "identifier": "io.gitlab.kermitlab.configurator",
   "build": {
     "frontendDist": "../ui/dist",

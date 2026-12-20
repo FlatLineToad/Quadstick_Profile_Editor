@@ -1644,6 +1644,69 @@ fn import_into_the_open_profile_ignores_details() {
     assert_eq!(n.last_platform(), Some(GamePlatform::Ps5));
 }
 
+/// Deleting the open profile closes it; with unsaved changes, only if losing them was confirmed, and then the controller
+/// stops trying them. What the controller has saved is not touched, and the game can start another one.
+#[test]
+fn deleting_the_open_profile_closes_it_and_asks_about_the_changes() {
+    let b = bench_with_settings();
+    let mut n = b.connected();
+    n.open_game(NEW).unwrap();
+    n.assign(n.revision(), 1, "mp_left_puff", "dpad_N", None)
+        .unwrap();
+    assert!(n.has_changes());
+    assert_ne!(b.staged(), Staged::default());
+
+    let e = n.delete_profile("NEW.csv", false).unwrap_err();
+    assert_eq!(e.kind(), CoreErrorKind::PendingChanges, "{e:?}");
+    assert!(b.paths.profiles.join("new.csv").is_file());
+    assert_eq!(n.open_profile().as_deref(), Some("new.csv"));
+    assert!(n.has_changes());
+
+    let copy = n.delete_profile("NEW.csv", true).unwrap().unwrap();
+    assert!(!b.paths.profiles.join("new.csv").exists());
+    assert!(Path::new(&copy).is_file(), "{copy}");
+    assert_eq!(n.open_profile(), None);
+    assert_eq!(n.view(), None);
+    assert!(!n.has_changes());
+    assert_eq!(
+        b.staged(),
+        Staged::default(),
+        "the controller goes back to what is saved"
+    );
+    let game = n.games().into_iter().find(|j| j.appid == NEW).unwrap();
+    assert!(!game.has_profile);
+    assert_eq!(game.file, None);
+    n.open_game(NEW).unwrap();
+    assert_eq!(n.open_profile().as_deref(), Some("new.csv"));
+}
+
+/// Deleting another profile leaves the open one as it was, with its unsaved changes.
+#[test]
+fn deleting_another_profile_leaves_the_open_one_alone() {
+    let b = bench_with_settings();
+    let mut n = Core::new(b.paths.clone(), Box::new(NoController));
+    n.new_standalone_profile(details("Other", GamePlatform::Pc, None))
+        .unwrap();
+    n.new_standalone_profile(details("Solo", GamePlatform::Pc, None))
+        .unwrap();
+    n.assign(n.revision(), 1, "mp_left_puff", "dpad_N", None)
+        .unwrap();
+    let view = n.view().unwrap();
+    assert!(n.delete_profile("Other.csv", false).unwrap().is_some());
+    assert_eq!(n.open_profile().as_deref(), Some("Solo.csv"));
+    assert!(n.has_changes());
+    assert_eq!(n.view().unwrap(), view);
+    let files: Vec<String> = n
+        .standalone_profiles()
+        .into_iter()
+        .map(|p| p.file)
+        .collect();
+    assert_eq!(files, ["Solo.csv"]);
+    // One that is not there: the disk's error, with nothing else changed.
+    let e = n.delete_profile("Other.csv", false).unwrap_err();
+    assert_eq!(e.kind(), CoreErrorKind::Io, "{e:?}");
+}
+
 /// The details are the index's, not the CSV's: they can be edited with unsaved changes, which stay as they were, and
 /// nothing is sent to the controller.
 #[test]
@@ -9319,6 +9382,40 @@ fn undo_brings_back_a_removed_row_exactly_and_redo_removes_it_again() {
     let v = n.undo().unwrap().unwrap();
     assert_eq!(output_of(&v, "mp_left_sip"), sip);
     assert_eq!(output_of(&v, "mp_center_puff").as_deref(), Some("A"));
+}
+
+#[test]
+fn undo_takes_back_an_added_output_and_a_moved_row_and_redo_does_them_again() {
+    let b = Bench::new();
+    let mut n = b.connected();
+    n.open_game(NEW).unwrap();
+    n.assign(n.revision(), 1, "mp_left_puff", "A", None)
+        .unwrap();
+    n.assign(n.revision(), 1, "mp_right_puff", "B", None)
+        .unwrap();
+    assert_eq!(n.save(false).unwrap(), SaveOutcome::Done);
+    // Every cell of the profile, row by row: what an edit changes and undoing has to put back.
+    let saved = n.view().unwrap().sheets;
+
+    let added = n
+        .add_output(n.revision(), 1, "mp_left_puff", "X", None)
+        .unwrap()
+        .sheets;
+    assert_ne!(added, saved);
+    assert_eq!(n.undo().unwrap().expect("a change to undo").sheets, saved);
+    assert_eq!(n.redo().unwrap().expect("a change to redo").sheets, added);
+    assert_eq!(n.undo().unwrap().expect("a change to undo").sheets, saved);
+
+    let row = row_number(&n.view().unwrap(), "mp_left_puff");
+    let v = n
+        .move_row(n.revision(), 1, row, "mp_left_puff", "mp_right_puff")
+        .unwrap();
+    assert_eq!(output_of(&v, "mp_left_puff"), None);
+    let moved = v.sheets;
+    let v = n.undo().unwrap().expect("a change to undo");
+    assert_eq!(output_of(&v, "mp_left_puff").as_deref(), Some("A"));
+    assert_eq!(v.sheets, saved);
+    assert_eq!(n.redo().unwrap().expect("a change to redo").sheets, moved);
 }
 
 #[test]

@@ -128,14 +128,26 @@ function CellEditor({ row, letter, start, words, markNotRun, onCommit, onCancel,
     if (done.current) return
     done.current = f() !== false
   }
+  const change = (value: string) => {
+    setDraft(value)
+    onDraft(value)
+  }
+  /**
+   * Commits `value`, which may be a word of the suggestions and not what was typed: the field holds it first, so that if the
+   * edit can't go yet (the field stays open) it is that word that stays, not the letters typed to find it.
+   */
+  const take = (value: string, move: Move) => {
+    if (value !== draft) change(value)
+    finish(() => onCommit(value, move))
+  }
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>, chosen: string) => {
     if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault()
-      finish(() => onCommit(chosen, 'down'))
+      take(chosen, 'down')
     } else if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault()
-      finish(() => onCommit(chosen, e.shiftKey ? 'left' : 'right'))
+      take(chosen, e.shiftKey ? 'left' : 'right')
     } else if (e.key === 'Escape') {
       e.preventDefault()
       // The grid's Esc (clear the selection) is not this one.
@@ -152,12 +164,9 @@ function CellEditor({ row, letter, start, words, markNotRun, onCommit, onCancel,
       words={words}
       markNotRun={markNotRun}
       selectAll={start.selectAll}
-      onChange={(value) => {
-        setDraft(value)
-        onDraft(value)
-      }}
+      onChange={change}
       onKey={onKey}
-      onPick={(word) => finish(() => onCommit(word, 'stay'))}
+      onPick={(word) => take(word, 'stay')}
       onBlur={() => finish(() => onCommit(draft, 'blur'))}
     />
   )

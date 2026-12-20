@@ -10,6 +10,8 @@
 // - «+ Añadir ajuste» offers the settings the mode does not have yet. The one chosen comes with the profile's value, and the
 //   focus goes to its field to change it.
 // - With no settings and nothing being added, the block does not show: only «+ Añadir ajuste», whose name says the mode.
+// - The accessible name of every control says the mode too («Velocidad del ratón en el modo 2»): the sensitivity has the same
+//   settings for the whole profile on the same screen, and by name alone they would be the same ones.
 // Everything is a click or the keyboard, with buttons of the app's size: nothing depends on dragging or on the right-click
 // (an imprecise pointer, `app/PRODUCT.md`). The edits take their turn in the store, and «Quitar» removes the row on screen:
 // a second one pressed before the first comes back is not sent (`rowsMoving`).
@@ -24,12 +26,9 @@ import { Button } from '@/components/ui/button'
 import { useAppState } from '@/state'
 import { MODE_SETTINGS } from '@/logic/capabilities'
 import { rowReasonText } from '@/logic/labels'
-import { clamp, prefLabel } from '@/logic/prefs'
+import { PUFF, SIP, clamp, prefLabel, prefValueText } from '@/logic/prefs'
 import { capitalize } from '@/logic/text'
-import { useFormatters, useTexts, type Texts } from '@/i18n/state'
-
-/** The sip and puff thresholds of their own (not the shared ones): in them a 0 means «the shared one». */
-const OWN_THRESHOLDS = ['sip_threshold_soft', 'sip_threshold', 'sip_maximum', 'puff_threshold_soft', 'puff_threshold', 'puff_maximum']
+import { useFormatters, useTexts } from '@/i18n/state'
 
 const NO_PREFS: readonly PrefView[] = []
 
@@ -37,12 +36,6 @@ const NO_PREFS: readonly PrefView[] = []
 function wholeNumber(text: string): number | null {
   const s = text.trim()
   return /^[+-]?\d+$/.test(s) ? Number(s) : null
-}
-
-/** How a value of a setting reads: its option («Mixta»), or the number with its unit («40 %»). */
-function valueText(t: Texts, name: string, min: number, unit: string, value: number): string {
-  const options = t.sensitivity.block.options[name]
-  return options ? (options[value - min] ?? String(value)) : `${value}${t.sensitivity.units[unit] ?? ''}`
 }
 
 export function ModeSettings({ mode, className }: { mode: ModeView; className?: string }) {
@@ -140,7 +133,8 @@ function Setting({ mode, setting, unit, onRemoved }: { mode: number; setting: Mo
   const id = useId()
   const label = prefLabel(t, setting.name)
   const options = t.sensitivity.block.options[setting.name]
-  const show = (v: number) => valueText(t, setting.name, setting.min, unit, v)
+  const show = (v: number) => prefValueText(t, setting.name, setting.min, unit, v)
+  const accessibleName = t.modeSettings.inModeAria(label, mode)
 
   // The field shows what is written if it can (a whole number; one of the options), otherwise the profile's value.
   const written = wholeNumber(setting.value)
@@ -166,7 +160,7 @@ function Setting({ mode, setting, unit, onRemoved }: { mode: number; setting: Mo
     <Button
       variant="secondary"
       size="sm"
-      aria-label={t.modeSettings.removeAria(label)}
+      aria-label={t.modeSettings.removeAria(label, mode)}
       onClick={() => void remove(mode, setting.name).then((removed) => removed && onRemoved())}
     >
       {t.modeSettings.remove}
@@ -178,6 +172,7 @@ function Setting({ mode, setting, unit, onRemoved }: { mode: number; setting: Mo
       {options ? (
         <OptionsField
           label={label}
+          accessibleName={accessibleName}
           value={value}
           options={options.map((text, i) => ({ value: setting.min + i, text }))}
           elsewhere={elsewhere}
@@ -189,6 +184,7 @@ function Setting({ mode, setting, unit, onRemoved }: { mode: number; setting: Mo
       ) : (
         <NumberField
           label={label}
+          accessibleName={accessibleName}
           value={value}
           min={setting.min}
           max={setting.max}
@@ -197,10 +193,10 @@ function Setting({ mode, setting, unit, onRemoved }: { mode: number; setting: Mo
           unit={(t.sensitivity.units[unit] ?? '').trim()}
           annotations={removeButton}
           beside={elsewhere}
-          help={OWN_THRESHOLDS.includes(setting.name) ? t.modeSettings.zeroUsesShared : undefined}
+          help={SIP.includes(setting.name) || PUFF.includes(setting.name) ? t.modeSettings.zeroUsesShared : undefined}
           describedBy={describedBy}
           invalid={reason !== null}
-          steppers={fmt.lowercase(label)}
+          steppers={fmt.lowercase(accessibleName)}
           onApply={apply}
         />
       )}
@@ -218,10 +214,14 @@ function Setting({ mode, setting, unit, onRemoved }: { mode: number; setting: Mo
   )
 }
 
-/** A setting with options: a list to choose from, which applies on choosing, with its error under it. */
+/**
+ * A setting with options: a list to choose from, which applies on choosing, with its error under it. The list shows the option
+ * chosen at once, while its edit is on its way (as `OptionsControl` does), and goes back to the profile's if it isn't accepted.
+ */
 function OptionsField({
   label,
-  value,
+  accessibleName,
+  value: current,
   options,
   elsewhere,
   describedBy,
@@ -230,6 +230,8 @@ function OptionsField({
   onApply,
 }: {
   label: string
+  /** The accessible name, which has the visible label in it. */
+  accessibleName: string
   value: number
   options: { value: number; text: string }[]
   elsewhere: string | undefined
@@ -239,7 +241,31 @@ function OptionsField({
   onApply(value: number): Promise<string | null | undefined>
 }) {
   const id = useId()
+  const [value, setValue] = useState(current)
   const [error, setError] = useState<string | null>(null)
+  const pending = useRef(false)
+  const last = useRef(0)
+  const fromCore = useRef(current)
+  useEffect(() => {
+    fromCore.current = current
+    if (!pending.current) setValue(current)
+  }, [current])
+
+  const choose = (chosen: number) => {
+    setValue(chosen)
+    setError(null)
+    pending.current = true
+    const mine = ++last.current
+    void onApply(chosen).then((refusal) => {
+      // Only the result of the last one chosen counts.
+      if (mine !== last.current) return
+      pending.current = false
+      if (refusal === null) return
+      setError(refusal ?? null)
+      setValue(fromCore.current)
+    })
+  }
+
   const elsewhereId = `${id}-elsewhere`
   const errorId = `${id}-error`
   const ids = [describedBy, elsewhere ? elsewhereId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
@@ -255,16 +281,14 @@ function OptionsField({
         <select
           id={id}
           value={value}
+          aria-label={accessibleName}
           aria-describedby={ids}
           aria-invalid={invalid || error !== null ? true : undefined}
           className={cn(
             'h-9 rounded-md border bg-background px-2 text-sm',
             invalid || error !== null ? 'border-destructive' : 'border-input',
           )}
-          onChange={(e) => {
-            setError(null)
-            void onApply(Number(e.target.value)).then((r) => setError(r ?? null))
-          }}
+          onChange={(e) => choose(Number(e.target.value))}
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -338,6 +362,7 @@ function Picker({
           ref={select}
           id={id}
           value={current ?? ''}
+          aria-label={t.modeSettings.settingAria(mode)}
           aria-describedby={error ? `${id}-error` : undefined}
           className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm"
           onChange={(e) => {
@@ -353,7 +378,7 @@ function Picker({
         </select>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => void add()}>
+        <Button size="sm" aria-label={t.modeSettings.confirmAddAria(mode)} onClick={() => void add()}>
           {t.modeSettings.confirmAdd}
         </Button>
         <Button variant="secondary" size="sm" onClick={onCancel}>

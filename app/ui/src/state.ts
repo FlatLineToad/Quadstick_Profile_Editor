@@ -271,6 +271,11 @@ export interface AppData {
    * numbers on screen are about to change, and an edit that names rows by their number is not sent until it is back.
    */
   rowsMoving: boolean
+  /**
+   * How many views came on screen whose rows may have another number than in the one before: every one but those of an edit
+   * that moves no row (a cell). With it the same in two views, row 6 of one is row 6 of the other, whatever it holds.
+   */
+  rowsMoved: number
   hasChanges: boolean
   log: LogLine[]
   report: ImportReport | null
@@ -404,6 +409,12 @@ export interface AppActions {
   /** Closes the details dialog without doing anything: nothing is created or imported. */
   closeProfileDetails(): void
   /**
+   * Deletes the profile `file` (the details dialog, once confirmed): gives `null` and closes the dialog, with a notice saying
+   * where its copy is; if the core refused, its error for the dialog to show. If it is the open profile it is closed, and the
+   * Editor gives way to Games; `discardChanges`, that its unsaved changes are lost was said in the question.
+   */
+  deleteProfile(file: string, discardChanges: boolean): Promise<CoreError | null>
+  /**
    * The details dialog's «Choose image…»: the open dialog, then the image's preview from the core. `null` if cancelled;
    * the core's refusal (not an image, too large) as `{ error }`, for the dialog to show. Nothing is saved until it submits.
    */
@@ -484,6 +495,8 @@ export interface AppActions {
   editSheet(op: GridOp, onError?: (text: string) => void, sent?: (on: ProfileView | null) => void): Promise<ProfileView | null>
   /** Whether an edit that can move the rows' numbers is on its way or waiting its turn now (`rowsMoving`, without waiting to paint). */
   rowsMayMove(): boolean
+  /** Whether `view` is the one on screen now (without waiting to paint): not if another profile has just been opened. */
+  isOnScreen(view: ProfileView): boolean
   /** Moves that row (output, function, note and action name) to the gesture `to`, which keeps what it already did. */
   moveRow(mode: number, row: number, input: string, to: string): Promise<void>
   /**
@@ -615,13 +628,18 @@ export interface AppActions {
    */
   listenForClose(): Promise<Unsubscribe>
   closeAndExit(): Promise<void>
+  /**
+   * Takes the notice away. If it was an error and an information notice came while it was showing, that one shows now (if it
+   * still holds: the same screen, and no other edit after the one it speaks of).
+   */
   closeNotice(): void
   /**
    * An information notice from a screen, about something the screen itself is doing: the countdown of «Sensores de presión»
    * and «Joystick» on «Mando» says what is coming and, if it is cancelled, that nothing changed. It goes in the overlaid
-   * notice, which takes up no room, like any other.
+   * notice, which takes up no room, like any other. With an error on screen it doesn't show: what it says is about now, and
+   * the error stays. With `waits` (it is still worth reading later) it shows when the error is closed.
    */
-  inform(text: NoticeText): void
+  inform(text: NoticeText, waits?: boolean): void
   /** Asks the core again for the app's slots (without notifying if it fails: it is a background update). */
   loadSlots(): Promise<void>
   /**
@@ -689,7 +707,7 @@ interface PendingPref {
 }
 
 /** The same profile file: the core compares them without case. */
-const sameFile = (a: string | null, b: string | null) => a !== null && b !== null && a.toLowerCase() === b.toLowerCase()
+export const sameFile = (a: string | null, b: string | null) => a !== null && b !== null && a.toLowerCase() === b.toLowerCase()
 
 /** A command's rejection as the core's error: a JavaScript error or a Tauri string become an `internal` one. */
 function asCoreError(e: unknown): CoreError {
@@ -797,6 +815,8 @@ export function createAppStore(
   return createStore<AppState>()((setBase, get) => {
     /** The highest revision of a view put on screen: a view with a lower one is older than what is there (`set`). */
     let shownRevision = -1
+    /** The edit running now (`inTurn`) leaves every row with its number: the view it brings doesn't count in `rowsMoved`. */
+    let keepsRows = false
     /**
      * `set`, and if what is set brings a view of the profile, the PC-copy notice comes from it: this way
      * none of the places that repaint the view has to remember.
@@ -826,13 +846,27 @@ export function createAppStore(
         }
         shownRevision = p.view.revision
         const stale = p.view.pc_copy_stale
-        return { ...p, pcCopyStale: stale, ...(stale ? {} : { copyCause: null }) }
+        return { ...p, rowsMoved: s.rowsMoved + (keepsRows ? 0 : 1), pcCopyStale: stale, ...(stale ? {} : { copyCause: null }) }
       })
 
     afterEdit = () => set((s) => (s.notice?.forEdit !== undefined && s.notice.forEdit !== edits ? { notice: null } : {}))
 
-    const warn = (kind: Notice['kind'], text: NoticeText, extra: Pick<Notice, 'action' | 'forEdit'> = {}) =>
-      set({ notice: { kind, text, id: nextNotice++, screen: get().screen, ...extra } })
+    /** An information notice that came with an error on screen: the error stays, and this one shows when it is closed (`closeNotice`). */
+    let behind: Notice | null = null
+    const errorShowing = () => get().notice?.kind === 'error'
+    /**
+     * Puts a notice on screen. An error stays until it is closed: an information notice never takes its place, it waits
+     * behind it (the last one that came). A success does: what was asked for after the error went well. So does another error.
+     */
+    const warn = (kind: Notice['kind'], text: NoticeText, extra: Pick<Notice, 'action' | 'forEdit'> = {}) => {
+      const notice: Notice = { kind, text, id: nextNotice++, screen: get().screen, ...extra }
+      if (kind === 'info' && errorShowing()) {
+        behind = notice
+        return
+      }
+      behind = null
+      set({ notice })
+    }
 
     /**
      * An opening starts (of a profile, of a game, an import) and the previous one's error no longer applies: either this one succeeds and
@@ -939,7 +973,8 @@ export function createAppStore(
     /**
      * A row edit not sent (`inTurn`) is said, not dropped in silence. The edit that was on its way posts its own notice when
      * it is back (an undo's «Se ha deshecho…», a row removed): if that covers this one, this one is posted again after it,
-     * so the last thing on screen is that what was just asked for was not done. Not over an error, nor if it was closed.
+     * so the last thing on screen is that what was just asked for was not done. Not if it was closed. With an error on screen
+     * it waits behind it, like any information notice (`warn`), and there too it goes last.
      */
     const NOT_DONE: NoticeText = (t) => t.sheet.rowsMoving.notDone
     let notDoneAgain = false
@@ -953,8 +988,8 @@ export function createAppStore(
         // loop: after them.
         await new Promise((r) => setTimeout(r, 0))
         notDoneAgain = false
-        const now = get().notice
-        if (now && now.kind !== 'error' && now.text !== NOT_DONE) warn('info', NOT_DONE)
+        const last = errorShowing() ? behind : get().notice
+        if (last && last.text !== NOT_DONE) warn('info', NOT_DONE)
       })()
     }
 
@@ -993,8 +1028,11 @@ export function createAppStore(
         lane = new Promise<void>((r) => (done = r))
         try {
           if (previous) await previous
+          // (The runs go one at a time: it is about this one alone.)
+          keepsRows = !kind.renumbers
           return await run()
         } finally {
+          keepsRows = false
           editsAhead--
           done()
         }
@@ -1247,6 +1285,15 @@ export function createAppStore(
     const refreshStandalone = async () => {
       const standalone = await attempt(() => api.standaloneProfiles())
       if (standalone) set({ standaloneProfiles: standalone })
+    }
+
+    /**
+     * Reads the profiles folder again on coming back to the window: a CSV copied, moved or deleted from outside shows without
+     * restarting the app. In the background: a failure is not announced, and the cards are not repainted if nothing changed.
+     */
+    const rereadStandalone = async () => {
+      const standalone = await api.standaloneProfiles().catch(() => null)
+      if (standalone && JSON.stringify(standalone) !== JSON.stringify(get().standaloneProfiles)) set({ standaloneProfiles: standalone })
     }
 
     const refreshGames = async () => {
@@ -1854,6 +1901,7 @@ export function createAppStore(
       sheetTarget: null,
       sheetVocabulary: null,
       rowsMoving: false,
+      rowsMoved: 0,
 
       async start(signal = { canceled: false }) {
         // 1. Listen, keeping what arrives while the data is requested.
@@ -1938,6 +1986,7 @@ export function createAppStore(
 
         const onReturn = () => {
           if (get().openProfile) void get().reloadIfChanged()
+          void rereadStandalone()
         }
         window.addEventListener('focus', onReturn)
 
@@ -2067,6 +2116,42 @@ export function createAppStore(
 
       closeProfileDetails() {
         set({ profileDetails: null })
+      },
+
+      async deleteProfile(file, discardChanges) {
+        const request = get().profileDetails
+        const name = cardOf(file)?.name ?? fileName(file)
+        const wasOpen = sameFile(file, get().openProfile)
+        // What was waiting its turn is sent before: afterwards it would have no profile to go to.
+        if (wasOpen) await emptyPrefs()
+        let copy: string | null
+        try {
+          copy = await api.deleteProfile(file, discardChanges)
+        } catch (e) {
+          recordError(e, { file })
+          return asCoreError(e)
+        }
+        closeDetails(request)
+        covers.forget(coverKey({ file, appid: null }))
+        if (wasOpen) {
+          set((s) => ({
+            view: null,
+            base: null,
+            openProfile: null,
+            profileName: null,
+            openAppid: null,
+            // An import report belongs to the profile it was imported into.
+            report: null,
+            convertedReport: false,
+            advancedReport: null,
+            screen: s.screen === 'editor' ? 'games' : s.screen,
+          }))
+          void advancedLoad()
+          await refreshChanges()
+        }
+        await Promise.all([refreshGames(), refreshStandalone(), refreshController()])
+        warn('success', (t) => t.profileDetails.deleted(name, copy))
+        return null
       },
 
       async chooseCoverImage() {
@@ -2272,6 +2357,8 @@ export function createAppStore(
       },
 
       rowsMayMove: () => renumberingAhead > 0,
+
+      isOnScreen: (view) => get().view === view,
 
       setSurface(surface) {
         set({ surface })
@@ -2926,11 +3013,14 @@ export function createAppStore(
       },
 
       closeNotice() {
-        set({ notice: null })
+        const next = errorShowing() ? behind : null
+        behind = null
+        const holds = next !== null && next.screen === get().screen && (next.forEdit === undefined || next.forEdit === edits)
+        set({ notice: holds ? next : null })
       },
 
-      inform(text) {
-        warn('info', text)
+      inform(text, waits = false) {
+        if (waits || !errorShowing()) warn('info', text)
       },
     }
   })

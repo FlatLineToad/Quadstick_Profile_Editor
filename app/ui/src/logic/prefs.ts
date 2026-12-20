@@ -31,8 +31,9 @@ export type ThresholdLevel = 'soft' | 'hard' | 'maximum'
 export const LEVELS: readonly ThresholdLevel[] = ['soft', 'hard', 'maximum']
 
 const SHARED = ['sip_puff_threshold_soft', 'sip_puff_threshold', 'sip_puff_maximum']
-const SIP = ['sip_threshold_soft', 'sip_threshold', 'sip_maximum']
-const PUFF = ['puff_threshold_soft', 'puff_threshold', 'puff_maximum']
+/** The sip's and the puff's own ones, in the order of `LEVELS`: in them a 0 means «the shared one». */
+export const SIP: readonly string[] = ['sip_threshold_soft', 'sip_threshold', 'sip_maximum']
+export const PUFF: readonly string[] = ['puff_threshold_soft', 'puff_threshold', 'puff_maximum']
 
 /** The preference removed by «Restablecer»: its core name (its label is `prefLabel`). */
 export interface ResetTarget {
@@ -177,7 +178,7 @@ function rowOfColumn(own: PrefView | undefined, shared: PrefView | undefined, le
 }
 
 /** A whole column. In the controller scope, each row also says whether this game covers it with a value of its own. */
-function column(ownNames: string[], byName: Map<string, PrefView>, a: PrefScope): PrefControl[] {
+function column(ownNames: readonly string[], byName: Map<string, PrefView>, a: PrefScope): PrefControl[] {
   const controls: PrefControl[] = []
   LEVELS.forEach((level, i) => {
     const shared = byName.get(SHARED[i])
@@ -290,8 +291,17 @@ export function prefHelp(t: Texts, name: string): string | undefined {
   return t.sensitivity.prefs[name as PrefName]?.help
 }
 
+/**
+ * How a value of a preference reads: its option («Mixta»), or the number with its unit («40 %»). `min` is the least the
+ * preference takes, which is its first option.
+ */
+export function prefValueText(t: Texts, name: string, min: number, unit: string, value: number): string {
+  const options = t.sensitivity.block.options[name]
+  return options ? (options[value - min] ?? String(value)) : `${value}${t.sensitivity.units[unit] ?? ''}`
+}
+
 /** A value inside a problem: its label, what it is worth and where it comes from. */
-function valueText(t: Texts, v: PrefValue): string {
+function problemValueText(t: Texts, v: PrefValue): string {
   return t.sensitivity.problems.value(prefLabel(t, v.name), v.value, t.sensitivity.problems.origins[v.origin])
 }
 
@@ -311,11 +321,11 @@ export function prefProblemDetail(t: Texts, p: PrefProblem): string {
     case 'invalid_row':
       return tp.invalidRow(p.text, p.min, p.max)
     case 'soft_below_minimum':
-      return tp.softBelowMinimum(valueText(t, p.pref), p.minimum)
+      return tp.softBelowMinimum(problemValueText(t, p.pref), p.minimum)
     case 'not_below':
-      return tp.notBelow(valueText(t, p.lower), valueText(t, p.upper), p.gap)
+      return tp.notBelow(problemValueText(t, p.lower), problemValueText(t, p.upper), p.gap)
     case 'over_100':
-      return tp.over100(valueText(t, p.pref))
+      return tp.over100(problemValueText(t, p.pref))
   }
 }
 

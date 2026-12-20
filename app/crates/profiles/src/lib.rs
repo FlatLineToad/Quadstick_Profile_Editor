@@ -23,6 +23,7 @@ mod advanced;
 pub mod covers;
 mod editing;
 mod format;
+mod grid;
 mod importer;
 mod index;
 mod layout;

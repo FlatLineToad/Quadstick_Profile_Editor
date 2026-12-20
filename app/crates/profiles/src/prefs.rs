@@ -309,6 +309,10 @@ fn chains(v: &[i64]) -> [(crate::PrefsChain, [i64; 3]); 3] {
 /// [`PREFS_GAP`] points from each other, and that the effective soft one does not drop below [`MIN_SOFT_THRESHOLD`].
 /// It only looks at what the change has moved: a profile that already came bad from the factory does not prevent touching the
 /// joystick, and it can be fixed step by step.
+///
+/// It differs from [`chain_clashes_with`], which looks at values already made, in two things: that one tells **every** link
+/// that fails, moved or not, and it does not look at the general chain on its own (the firmware does not use a general value
+/// that both directions replace), and this one does.
 pub(crate) fn check_order(before: &[i64], after: &[i64]) -> Result<(), ProfileError> {
     let (a, d) = (chains(before), chains(after));
     for ((random_string, prev), (_, des)) in a.iter().zip(&d) {
@@ -342,7 +346,7 @@ pub(crate) fn check_order(before: &[i64], after: &[i64]) -> Result<(), ProfileEr
 /// The minimum gap, in points, that the **firmware** requires between the release, the soft one, the hard one and the maximum
 /// (`SP_MIN_GAP` in `sippuff.c`): **1**. It is the rule that decides whether the controller loads the sensitivity or throws it
 /// away entirely ([`chain_clashes`]); that of [`PREFS_GAP`] (2) is stricter and only applies when writing.
-const FIRMWARE_SLACK: i64 = 1;
+pub(crate) const FIRMWARE_SLACK: i64 = 1;
 
 /// An effective value of a preference and where it comes from.
 pub(crate) type Effective = (i64, PrefOrigin);
@@ -583,6 +587,11 @@ pub(crate) fn chain_clashes(v: &[Effective]) -> Vec<Clash> {
 /// [`chain_clashes`] with `gap` points between the soft threshold, the hard one and the maximum instead of the firmware's
 /// one. The mode settings ([`crate::mode_settings`]) check the thresholds of a mode with the 2 points of [`PREFS_GAP`]
 /// when they are written and with the firmware's when the profile is reviewed.
+///
+/// It is not [`check_order`] with another gap: it takes the values as they are, so whoever only wants what an edit breaks
+/// compares the clashes before and after it (as the modes do), and it looks at the chains of sip and of puff that run, not at
+/// the general one by itself: a mode that sets the general thresholds over a profile with its own for both directions
+/// changes nothing that runs, and is not refused for it.
 pub(crate) fn chain_clashes_with(v: &[Effective], gap: i64) -> Vec<Clash> {
     let value = |i: usize| pref_value_at(v, i);
     let mut clashes: Vec<Clash> = Vec::new();

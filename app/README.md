@@ -64,14 +64,19 @@ mock-up or the made-up data) and embeds it.
   says the active slot. Profiles without a game are one more card in “Games” (with “No game”) and are still in the Editor; a search box above filters games and profiles by name. “Save” writes the profile and `slots.csv` in the same `commit`; a profile without a slot goes to the first
   free one and, with all 5 taken, the app asks which one to replace. With firmware that has no slots (no `hello.slots`) the app shows
   none of this and saves a single profile, as before. Protocol in [`PROTOCOL.md`](PROTOCOL.md) §3 “Switching profiles”.
+- **Deleting a profile** (0.2.2): in “Profile details” (the pencil of its card), “Delete profile”. It asks first, and says if unsaved
+  changes are lost. It removes the CSV, its index entry and its own cover, and leaves a copy in the backups folder. What the
+  controller has in its slots is not touched; a game stays in the list, without a profile. Whatever is copied, moved or deleted from
+  outside in the profiles folder shows on coming back to the window, without restarting the app.
 - **Modes.** The Editor edits **all** the modes of the profile, with tabs “Mode N · name” (the arrow keys, Home and End move through them;
   the tab of the mode the controller is running says “On the controller”, and only when the controller is running this profile). The controller map
-  lights up only on the tab of the controller's mode; on the others it is off, and a notice says where it is shown. Next to the tabs, “Add mode”
+  lights up only on the tab of the controller's mode; on the others it is off, and a notice says where it is shown. A triangle marks the tab of
+  a mode the controller does not run, that nothing leads to or that has no way out. Under the tabs, a line with “Add mode”
   (up to 16, with an optional name of 40 characters at most), “Duplicate”, “Rename” and “Remove” (a mode with rows asks for confirmation;
   “Discard” brings it back as long as it has not been saved; the only mode cannot be removed). To go from one mode to another there is a “Mode” category
   in the output selector: “Go to the next mode” (`increment_mode`) and “Go back to the previous mode” (`decrement_mode`). The
-  sensitivity belongs to the whole profile, not to each mode. **What is not done:** reordering the modes, choosing their channel (USB or Bluetooth)
-  or giving each mode different settings. A mode name with quotation marks also keeps them when exporting to `.xlsx` and importing
+  sensitivity belongs to the whole profile, except what is changed in “Only in this mode”. **What is not done:** reordering the modes, or
+  choosing their channel (USB or Bluetooth) outside the CSV sheet. A mode name with quotation marks also keeps them when exporting to `.xlsx` and importing
   again (since 2026-12-18: the `.xlsx` reader of `crates/sheetfile` decodes `&quot;`; the one before lost them).
 - **Updating the firmware without buttons** (since 2026-11-20; ⚠️ **not tested on a board**). The app carries inside the
   `.exe` the v1 firmware of each board (`firmware/`, not included in this copy: a build from it carries none, and only
@@ -205,7 +210,7 @@ core exclusively (the tests). Details in [`src-tauri/README.md`](src-tauri/READM
 | Profiles (QuadStick `.csv`) and their `index.json` index | **the profiles folder** (below). By default `Documentos\configurator\Profiles\` (the Documents folder the system gives: it may be in OneDrive). They open with Excel or a text editor. The index is **version 2**: one entry per profile, with or without a game, with the name shown, the platform (`pc`, `ps5`, `switch` or `xbox`) and whether it has its own cover (notice below) |
 | The profiles' own covers | **`covers\` inside the profiles folder**, next to `index.json`: a copy of the chosen image, named after the profile (`covers\Mario_Kart.png` for `Mario_Kart.csv`). They travel with the folder: to save or move the profiles you have to copy the whole folder, with `covers\` and `index.json`, not just the `.csv` files |
 | Each game's advanced settings (sensors, joystick and autozero) | **inside the profile's CSV**, as `name,value` rows of its `Preferences` sheet (there is no separate file or separate copy). They are created when the first own value is saved and removed when the last one is reset. If the controller saves the profile and the PC cannot be written to, the app warns in the log and tries again when saving, when reconnecting and when closing (and with “Retry the copy”) |
-| Backups of what was on the controller before writing to it | `%APPDATA%\io.gitlab.kermitlab.configurator\backups\` (the data folder) |
+| Backups of what was on the controller before writing to it, and of the profiles you delete | `%APPDATA%\io.gitlab.kermitlab.configurator\backups\` (the data folder); a deleted profile is kept as `<name>.deleted.<date>.csv`, with its cover next to it |
 | What the app remembers (the profiles folder you chose) | `settings.json` in the data folder: `{"version":1,"profiles_folder":"<path>"\|null,"language":"<code>","last_platform":"<platform>"}` (`language` only if one was chosen; `last_platform`, the last platform chosen when creating or importing a profile or when changing it in its details, which the next one starts with) |
 | Log of what the app does | only in the window (“Show the log”, the last 200 lines): **it is not written to disk** |
 | Diagnostics report | wherever you save it (“Diagnostics report”); it is not sent anywhere |
@@ -320,6 +325,9 @@ npm run smoke -- --captures <folder outside the repository> [--games 8]    # wit
 npm run smoke -- --real --captures <folder>                                # with the board plugged in
 npm run smoke -- --only layout|map|keyboard|dialogs|folder|notices|silent|block|advanced|sensitivity|slots|details|rev05b|english|modes|review|firmware|migration|restore|sheet --captures <folder>   # a single stretch
 ```
+
+⚠️ `--only sheet` copies and pastes with the Windows clipboard, which it drives with **Windows PowerShell** (`powershell`, not `pwsh`):
+it needs an open **desktop session**. Without one (a service, a scheduled task or an SSH session) that part fails.
 
 It goes through the screens, the Steam games, opening one (the block at the top of the editor says which profile the
 controller is running and “Try this profile on the controller” sends it without saving), choosing a gesture, saving (with the confirmation

@@ -1,6 +1,7 @@
 // The notice of the last thing that happened (saved, exported, an error). Errors stay until they are
 // closed, or until the person leaves the screen where they appeared or starts another opening (`state.ts`); everything else goes away
 // by itself after 8 seconds (the countdown pauses while a pointer button is held down). Everything is also kept in the log.
+// Nothing that only informs takes the place of an error: it waits for the error to be closed, or is not shown (`state.ts`).
 //
 // The store keeps what the notice says as a function of the catalog (`NoticeText`), not as finished words: they are
 // composed here, when painting, so a notice already showing changes language with the app (translations plan §3.4).

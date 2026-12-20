@@ -566,6 +566,7 @@ export const en = {
         no_such_column: (column: string) => `Column ${column} can’t be edited: the sheet goes from A to L. Nothing was changed.`,
         protected_cell: (cell: string) =>
           `Cell ${cell} holds the profile’s file name, which the app takes care of: it can’t be changed, and its row can’t be deleted or moved. Nothing was changed.`,
+        already_there: (row: number) => `That gesture already triggers the same thing, in row ${row}, so nothing was changed.`,
         would_not_open:
           'With that change the app couldn’t open the profile again (for example, if no mode were left). Nothing was changed.',
         // An edit that names a row or a mode by its number, refused because an edit before it moved rows or modes (a
@@ -977,6 +978,18 @@ export const en = {
     save: 'Save',
     cancel: 'Cancel',
     editAria: (name: string) => `Edit the details of “${name}”`,
+    // Deleting the profile, only when editing: the button of the dialog, its question and the notice once it is done.
+    delete: 'Delete profile',
+    deleteTitle: (name: string) => `Delete “${name}”?`,
+    deleteText: 'Its file leaves the profiles folder, and a copy is kept in the app’s backups folder.',
+    /** Only for a game's profile. */
+    deleteGame: 'The game stays in the list, without a profile.',
+    /** Only for the open profile with unsaved changes. */
+    deleteChanges: 'The unsaved changes are lost.',
+    /** Only if the controller has it in a slot. */
+    deleteSlot: (slot: number) => `The controller keeps its copy, in slot ${slot}.`,
+    deleted: (name: string, copy: string | null) =>
+      copy === null ? `“${name}” has been deleted.` : `“${name}” has been deleted. There is a copy in ${copy}`,
   },
 
   editor: {
@@ -1033,6 +1046,11 @@ export const en = {
       removeText: (rows: number) => `Its ${rows} ${isOne(rows) ? 'row leaves' : 'rows leave'} the profile. “Discard” brings it back until it’s saved.`,
       lightsElsewhere: (n: number) => `The controller is in mode ${n}: the map lights up on that tab.`,
       warning: 'Warning',
+      /** The same mark, for a mode nothing leads to or with no way out: the review panel explains it. */
+      flaws: {
+        mode_unreachable: 'Warning: never reached',
+        mode_no_exit: 'Warning: no way out',
+      },
     },
   },
 
@@ -1469,11 +1487,17 @@ export const en = {
       notDone: 'Not done: the rows were still changing. Try again.',
       /** A cell confirmed meanwhile: its field stays open, with what was typed, on its row. */
       confirmAgain: 'The rows are still changing: confirm the cell again.',
+      /** The row of the cell being edited was taken out (by an undo, say): its field closes. `text`: what was typed, not written. */
+      rowGone: (cell: string, text: string) =>
+        text === '' ? `The row of ${cell} is no longer there.` : `The row of ${cell} is no longer there: “${text}” wasn’t written.`,
+      /** The sheet was left with a cell being edited while the rows were changing: what was typed was not written. */
+      notWritten: (cell: string, text: string) =>
+        text === '' ? `${cell} wasn’t emptied: the rows were still changing.` : `“${text}” wasn’t written in ${cell}: the rows were still changing.`,
     },
     grid: {
       /** The accessible name of the grid: the sheet on screen. */
       label: (sheet: string) => `Rows of ${sheet}`,
-      help: 'Arrow keys move between cells. To edit a cell: Enter or F2. Enter confirms and goes down; Tab confirms and goes right; Esc cancels. A row number selects its row (with Ctrl or Shift, several). Ctrl+C copies the selected rows or the cell; Ctrl+V pastes from the cell with the focus.',
+      help: 'Arrow keys move between cells. To edit a cell: Enter, F2 or “Edit cell”. Enter confirms and goes down; Tab confirms and goes right; Esc cancels. A row number selects its row (with Ctrl or Shift, several). Ctrl+C copies the selected rows or the cell; Ctrl+V pastes from the cell with the focus.',
       /** The header of the column of row numbers. */
       rowColumn: 'Row',
       /** The accessible name of a column’s letter (the letter is what shows). */
@@ -1499,7 +1523,9 @@ export const en = {
       action: 'Action',
     },
     toolbar: {
-      label: 'Rows',
+      label: 'Cell and rows',
+      /** Opens the cell with the focus, like F2. */
+      editCell: 'Edit cell',
       insertRow: 'Insert row',
       deleteRows: 'Delete rows',
       moveUp: 'Move up',
@@ -1530,15 +1556,20 @@ export const en = {
   modeSettings: {
     title: 'Only in this mode',
     help: 'Settings that change while this mode is active. The other modes use the profile’s value.',
+    // The accessible name of a setting’s field: the sensitivity block has one with the same label, for the whole profile.
+    inModeAria: (setting: string, mode: number) => `${setting} in mode ${mode}`,
     // After the field: what the rest of the profile runs (the profile’s value, with its unit or its option).
     elsewhere: (value: string) => `elsewhere in the profile: ${value}`,
     remove: 'Remove',
-    removeAria: (setting: string) => `Remove “${setting}” from this mode`,
+    removeAria: (setting: string, mode: number) => `Remove “${setting}” from mode ${mode}`,
     // Opens the list of the settings the mode doesn’t have yet. Its name carries the mode: the block may not show.
     add: 'Add a setting',
     addAria: (mode: number) => `Add a setting only for mode ${mode}`,
     setting: 'Setting',
     confirmAdd: 'Add',
+    // The accessible names of that list and of its button: each starts with what is seen.
+    settingAria: (mode: number) => `Setting for mode ${mode}`,
+    confirmAddAria: (mode: number) => `Add to mode ${mode}`,
     cancel: 'Cancel',
     // A value in the file that isn’t a whole number: the field shows the profile’s value instead.
     written: (text: string) => `The file says “${text}”.`,

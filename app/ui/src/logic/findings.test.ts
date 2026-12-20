@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Finding } from '@/api/generated/Finding'
 import { en } from '@/i18n/catalogs/en'
 import { es } from '@/i18n/catalogs/es'
-import { findingText } from './findings'
+import { findingText, modeFlaws } from './findings'
 import { problemText } from './problems'
 import { rowReasonText } from './labels'
 
@@ -126,5 +126,31 @@ describe('the text of a review finding', () => {
       },
     } as const
     expect(findingText(es, rings).what).toBe(es.findings.mode_thresholds_ignored.whatRings)
+  })
+})
+
+describe('the modes to mark on their tabs', () => {
+  it('are the ones nothing leads to or with no way out, and not being reached goes first', () => {
+    const at = (mode: number | null, code: 'mode_no_exit' | 'mode_unreachable' | 'mode_change_differs'): Finding => ({
+      severity: 'warning',
+      mode,
+      input: null,
+      cell_row: null,
+      code,
+    })
+    const flaws = modeFlaws([
+      at(1, 'mode_no_exit'),
+      at(2, 'mode_unreachable'),
+      at(2, 'mode_no_exit'),
+      at(3, 'mode_no_exit'),
+      at(3, 'mode_unreachable'),
+      at(4, 'mode_change_differs'),
+      at(null, 'mode_no_exit'),
+    ])
+    expect([...flaws]).toEqual([
+      [1, 'mode_no_exit'],
+      [2, 'mode_unreachable'],
+      [3, 'mode_unreachable'],
+    ])
   })
 })

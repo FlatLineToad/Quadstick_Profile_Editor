@@ -179,6 +179,8 @@ pub enum GridReason {
     NoSuchColumn { col: u32 },
     /// The cell at row `row` and column `col` cannot be changed from the sheet.
     ProtectedCell { row: u32, col: u32 },
+    /// The gesture a row is moved to already has that row's output, in row `row`: it would send it twice.
+    AlreadyThere { row: u32 },
     /// With the edit, the text would no longer open as a profile.
     WouldNotOpen,
     /// The edit was computed from a view of the profile that is out of date: since that view, an edit added, removed or
@@ -199,6 +201,9 @@ impl fmt::Display for GridReason {
             Self::NoSuchColumn { col } => write!(f, "the profile has no column {col} to edit"),
             Self::ProtectedCell { row, col } => {
                 write!(f, "the cell at row {row}, column {col} cannot be changed")
+            }
+            Self::AlreadyThere { row } => {
+                write!(f, "that gesture already has that output, in row {row}")
             }
             Self::WouldNotOpen => f.write_str("with that change the profile would no longer open"),
             Self::Stale => f.write_str(

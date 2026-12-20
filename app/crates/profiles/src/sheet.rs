@@ -16,15 +16,13 @@ use std::sync::OnceLock;
 use protocol::Capabilities;
 use serde::{Deserialize, Serialize};
 use sheetfile::vocab::{LEGACY_INPUTS, functions_in_firmware_order};
-use sheetfile::{ProfileFile, SheetType, load_preferences, load_validation};
+use sheetfile::{ProfileFile, SheetType, is_blank_line, load_preferences, load_validation};
 
+use crate::grid::{INPUT_COLUMNS, as_u32, last_row};
 use crate::{Editing, GridReason, ProfileError, prefs};
 
 /// The columns a sheet row shows and the grid edits reach: A to L.
 pub const COLUMNS: usize = 12;
-
-/// The input columns, C to J (zero-based).
-const INPUT_COLUMNS: std::ops::RangeInclusive<usize> = 2..=9;
 
 /// A sheet of the profile as the sheet view shows it: its rows, from its keyword row to the row before the next sheet's
 /// (the rows above the first sheet, such as the version header, go with the first one), so every row of the CSV is in
@@ -180,18 +178,12 @@ fn keyword(profile: &ProfileFile, i: usize) -> String {
 /// The first and last rows (from 1) of sheet `i` in the sheet view: from its keyword row (from row 1 for the first sheet)
 /// to the row before the next sheet's keyword, or to the end of the file.
 fn sheet_rows(profile: &ProfileFile, i: usize) -> (usize, usize) {
-    let sheets = &profile.document.sheets;
-    let len = profile.grid.len();
     let first = if i == 0 {
         1
     } else {
-        sheets[i].start_row.max(1)
+        profile.document.sheets[i].start_row.max(1)
     };
-    let last = sheets
-        .get(i + 1)
-        .map_or(len, |next| next.start_row.saturating_sub(1))
-        .min(len);
-    (first, last)
+    (first, last_row(profile, i).min(profile.grid.len()))
 }
 
 /// The last row (from 1) of the sheet that row `row` is in, in the sheet view.
@@ -361,16 +353,10 @@ fn insertion_point(profile: &ProfileFile, after: usize) -> usize {
     // The sheet's own rows start after its keyword, file-name and header rows, which a blank line does not end.
     let first = sheet.start_row + 3;
     let mut at = after;
-    while at >= first && profile.grid.get(at - 1).is_some_and(|r| ends_the_sheet(r)) {
+    while at >= first && profile.grid.get(at - 1).is_some_and(|r| is_blank_line(r)) {
         at -= 1;
     }
     at
-}
-
-/// The row is a blank line of the kind that ends a mode (no cells, or a single one with only spaces: `is_blank_line` of
-/// `sheetfile` and `blank_line` of `firmware/core/qs_csv.c`). An empty row of two cells (`,`) does not.
-fn ends_the_sheet(row: &[String]) -> bool {
-    row.is_empty() || (row.len() == 1 && row[0].trim().is_empty())
 }
 
 /// Puts `n` empty rows straight into the grid right after row `after` (from 0, before the first row, to the last row). An
@@ -440,10 +426,6 @@ fn grid_error(reason: GridReason) -> ProfileError {
 /// `sheetfile` refused a row edit that was already checked: only a row out of the grid makes it refuse.
 fn could_not_edit(row: usize) -> ProfileError {
     grid_error(GridReason::NoSuchRow { row: as_u32(row) })
-}
-
-fn as_u32(n: usize) -> u32 {
-    u32::try_from(n).unwrap_or(u32::MAX)
 }
 
 /// The words of the QuadStick format each column offers, in the order of `qsprofiles`: the outputs (Xbox and
@@ -517,5 +499,57 @@ fn runs_in(caps: &Capabilities, col: usize, word: &str) -> bool {
         1 => caps.function(word),
         c if INPUT_COLUMNS.contains(&c) => caps.runs_input(word),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use sheetfile::write_csv;
+
+    use super::*;
+
+    /// Two modes: rows 1 to 6 (the last one, the blank line that ends it) and 7 to 10.
+    const TEXT: &str = "Profile Name,,One\nt.csv\nXBox Outputs,Function,usb\n\
+RT,normal,mp_left_center_puff\nA,normal,lip\n\n\
+Profile Name,,Two\n\nXBox Outputs,Function,usb\nB,normal,lip\n";
+
+    #[test]
+    fn what_an_edit_leaves_reads_like_its_own_text() {
+        // The rows put straight into the grid are read once at the end (`read_again`): the sheets and the problems of the
+        // copy have to be those the app would read from the text it writes.
+        let profile = ProfileFile::load(TEXT);
+        let line = |cells: &[&str]| cells.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>();
+        let ops = [
+            // Past the end of the first mode: a row is added and the second mode goes down.
+            GridOp::Paste {
+                row: 5,
+                col: 0,
+                cells: vec![
+                    line(&["Y", "toggle", "lip"]),
+                    line(&["X", "normal", "mp_left_sip"]),
+                    line(&["nope"]),
+                ],
+            },
+            GridOp::InsertRow { after: 4 },
+            GridOp::InsertRow { after: 6 },
+            GridOp::SetCell {
+                row: 9,
+                col: 2,
+                value: "bluetooth".to_owned(),
+            },
+            GridOp::DeleteRows { rows: vec![4, 6] },
+            GridOp::MoveRows {
+                rows: vec![4],
+                before: 11,
+            },
+        ];
+        for op in &ops {
+            let copy = edited(&profile, op)
+                .unwrap()
+                .unwrap_or_else(|| panic!("{op:?} changes nothing"));
+            let read = ProfileFile::load(&write_csv(&copy.grid));
+            assert_eq!(copy.document, read.document, "{op:?}");
+            assert_eq!(copy.issues, read.issues, "{op:?}");
+        }
     }
 }

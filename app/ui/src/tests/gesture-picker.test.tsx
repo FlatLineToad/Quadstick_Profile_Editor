@@ -4,7 +4,7 @@
 // In the demo profile, A is the center tube's hard puff («jump»); the side tube's hard puff is free and the right
 // tube's hard puff is LT.
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { es } from '@/i18n/catalogs/es'
 import { inputOf } from '@/logic/labels'
 import { openTree, mountApp, startOnXbox } from './helpers'
@@ -72,6 +72,21 @@ describe('choosing the gesture in the button panel', () => {
     const right = (await api.view())!.modes[0].rows.filter((r) => r.editable && r.row !== null && inputOf(r) === 'mp_right_puff')
     expect(right.map((r) => r.output)).toEqual(['A', 'left_trigger'])
     expect((await rowOf(api, 'mp_center_puff')).output).toBeNull()
+  })
+
+  it('a move that was not done does not give the focus to a line that comes to that gesture later', async () => {
+    const { user, api, store, panel } = await panelOfA()
+    const move = vi.spyOn(api, 'moveRow').mockRejectedValueOnce({ kind: 'profile', text: 'raw', cause: { kind: 'grid', reason: { code: 'row_moved', row: 5 } } })
+    const tube = pick(gesture(panel, 'Soplo fuerte · tubo central'), es.outputDetail.tube)
+    await user.selectOptions(tube, 'side')
+    await waitFor(() => expect(move).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(store.getState().rowsMoving).toBe(false))
+    expect(tube).toHaveValue('center')
+    // With the focus nowhere, another edit gives the button that gesture.
+    tube.blur()
+    await store.getState().addOutput(1, 'right_puff', 'A')
+    const line = await waitFor(() => gesture(panel, 'Soplo fuerte · tubo lateral'))
+    expect(pick(line, es.outputDetail.tube)).not.toHaveFocus()
   })
 
   it('a gesture that already triggers this button says so and offers nothing to take', async () => {

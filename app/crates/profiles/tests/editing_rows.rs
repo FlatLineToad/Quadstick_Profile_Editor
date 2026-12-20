@@ -228,6 +228,25 @@ fn move_row_keeps_what_the_target_did() {
 }
 
 #[test]
+fn move_row_to_a_gesture_that_already_sends_that_is_refused() {
+    let text = "Profile Name,,M\nf.csv\nXBox Outputs,Function,usb\n\
+A,normal,lip\nB,normal,mp_left_sip\nA,toggle,mp_left_sip\n\n\
+Profile Name,,Other\n\nXBox Outputs,Function,usb\nB,normal,lip\n";
+    let mut e = Editing::new(text, None).unwrap();
+    let before = e.profile_csv();
+    let there = |r: Result<(), ProfileError>, n: u32| matches!(r, Err(ProfileError::Grid(GridReason::AlreadyThere { row })) if row == n);
+    // Row 6 already sends A on the left sip, whatever its function; and row 4, on the lip.
+    assert!(there(e.move_row(1, 4, "lip", "mp_left_sip"), 6));
+    assert!(there(e.move_row(1, 6, "mp_left_sip", "lip"), 4));
+    assert_eq!(e.profile_csv(), before);
+    assert!(!e.is_dirty());
+    // B is on the lip only in the other mode: in this one it can go there.
+    e.move_row(1, 5, "mp_left_sip", "lip").unwrap();
+    assert_eq!(outputs_in_file(&e.profile_csv(), "lip"), ["A", "B"]);
+    assert_eq!(outputs_in_file(&e.profile_csv(), "mp_left_sip"), ["A"]);
+}
+
+#[test]
 fn move_row_changes_the_cell_the_input_is_in() {
     // The input in column D with C empty: moving it must not leave a sequence of two inputs.
     let text = "Profile Name,,M\nf.csv\nXBox Outputs,Function,usb\nA,normal,,lip\n";

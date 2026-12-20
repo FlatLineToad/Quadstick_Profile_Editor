@@ -21,11 +21,12 @@ use crate::advanced::{
     normalize_rows, preferences_rows,
 };
 use crate::format;
+use crate::grid::{INPUT_COLUMNS, as_u32, has_no_text, last_row};
 use crate::importer::{
     DEFAULT_FUNCTION, RowReason, Verdict, first_mode, first_word, fitting_reason, inputs_of,
     is_assignment,
 };
-use crate::mode_settings::{self, LAST_INPUT_COLUMN, ModeSettingView, ModeValue, VALUE_COLUMN};
+use crate::mode_settings::{self, ModeSettingView, ModeValue, VALUE_COLUMN};
 use crate::modes::{MAX_MODES, ModeState, ModeVerdict, walk};
 use crate::prefs::{self, Def, PrefOrigin, PrefProblem, PrefScope};
 use crate::review::{Finding, review};
@@ -270,8 +271,9 @@ pub struct PrefView {
     /// chain (there is nothing of its own to remove: it is fixed by changing some of the values that clash) or there is no
     /// problem. The interface uses it instead of deducing it from the text.
     pub problem_is_row_level: bool,
-    /// The modes that change this preference while they are active, with the value they give it: those with a valid
-    /// row of it ([`ModeView::settings`]), the last one of each mode. Empty if no mode changes it.
+    /// The modes that change this preference while they are active, with the value they give it: those the controller runs
+    /// ([`ModeState::Runs`]) with a valid row of it ([`ModeView::settings`]), the last one of each mode. Empty if no mode
+    /// changes it.
     pub modes: Vec<ModeValue>,
 }
 
@@ -604,9 +606,11 @@ impl Editing {
 
     /// Moves row `row` of mode `mode`, which carries the gesture `input` alone, to the gesture `to`: only the row's input
     /// cell changes, so it keeps its output, function, action name, notes and other columns. **The rows `to` already had
-    /// stay**: the gesture then runs them all. Moving it to the
-    /// same input does nothing. Fails, changing nothing, if the mode does not exist, either input is not from this
-    /// controller or, as in [`Editing::set_output_at`], the row is not that gesture's.
+    /// stay**: the gesture then runs them all. Moving it to the same input does nothing.
+    ///
+    /// Fails, changing nothing, if the mode does not exist, either input is not from this controller, the row is not that
+    /// gesture's (as in [`Editing::set_output_at`]) or one of the rows `to` already has sends the same output
+    /// ([`GridReason::AlreadyThere`]): the gesture would send it twice.
     pub fn move_row(
         &mut self,
         mode: u32,
@@ -619,6 +623,16 @@ impl Editing {
         let b = gesture_row(&self.profile, sheet, row, input)?;
         if input == to {
             return Ok(());
+        }
+        let twin = self.profile.document.sheets[sheet]
+            .bindings
+            .iter()
+            .find(|other| carries_alone(other, to) && other.output == b.output)
+            .filter(|_| !b.output.is_empty());
+        if let Some(twin) = twin {
+            return Err(ProfileError::Grid(GridReason::AlreadyThere {
+                row: as_u32(twin.row),
+            }));
         }
         let mut copy = self.profile.clone();
         if !put_input(&mut copy, &b, to) {
@@ -801,15 +815,11 @@ impl Editing {
         let sheet = mode_sheet(&self.profile, mode)?;
         let name = mode_name(name)?;
         check_room(&self.profile)?;
-        let sheets = &self.profile.document.sheets;
-        let start = sheets[sheet].start_row;
-        let limit = sheets
-            .get(sheet + 1)
-            .map_or(self.profile.grid.len(), |next| next.start_row - 1);
+        let start = self.profile.document.sheets[sheet].start_row;
         // From the mode's `Profile Name` row to the last that is not blank.
-        let end = (start..=limit)
+        let end = (start..=last_row(&self.profile, sheet))
             .rev()
-            .find(|&row| !is_blank(&self.profile.grid[row - 1]))
+            .find(|&row| !has_no_text(&self.profile.grid[row - 1]))
             .unwrap_or(start);
         let mut rows: Vec<Vec<String>> = self.profile.grid[start - 1..end].to_vec();
         if rows[0].len() < 3 {
@@ -860,7 +870,7 @@ impl Editing {
         }
         if was_last {
             // The blank line that separated the removed mode from the one before is now the end of the file.
-            while copy.grid.last().is_some_and(|row| is_blank(row)) {
+            while copy.grid.last().is_some_and(|row| has_no_text(row)) {
                 if !copy.delete_row(copy.grid.len()) {
                     return Err(could_not_change(mode));
                 }
@@ -923,7 +933,7 @@ impl Editing {
                 let written = copy.set_cell(row, column, text)
                     && cols
                         .iter()
-                        .filter(|&&c| c != column && c <= LAST_INPUT_COLUMN)
+                        .filter(|&&c| c != column && INPUT_COLUMNS.contains(&c))
                         .all(|&c| copy.set_cell(row, c, String::new()));
                 if !written {
                     return Err(could_not_change(mode));
@@ -988,7 +998,7 @@ impl Editing {
         profile_after: &ProfileFile,
         modes: &[u32],
     ) -> Result<(), ProfileError> {
-        let gap = prefs::PREFS_GAP as f64;
+        let gap = prefs::PREFS_GAP;
         let before_values = self.effective_prefs_in(&self.profile);
         let after_values = effective_with(prefs_after, no_controller_after, profile_after);
         for &mode in modes {
@@ -1462,10 +1472,12 @@ impl Editing {
             })
             .collect();
         let findings = review(self, &walked, &modes);
-        // What each mode sets, to say on each preference which modes change it.
+        // What each mode sets, to say on each preference which modes change it. A mode that does not run (its channel is
+        // not `usb`, it is past the last one the controller loads...) changes nothing: the controller never applies it.
         let mode_values: Vec<(u32, BTreeMap<usize, i64>)> = walked
             .modes
             .iter()
+            .filter(|m| m.state == ModeState::Runs)
             .map(|m| {
                 (
                     m.n,
@@ -1806,11 +1818,6 @@ fn checked_note(note: Option<&str>) -> Result<&str, ProfileError> {
     Ok(raw.trim())
 }
 
-/// A mode count or number as the `u32` the interface uses.
-fn as_u32(n: usize) -> u32 {
-    u32::try_from(n).unwrap_or(u32::MAX)
-}
-
 /// How many modes (`Profile Name` sheets) the profile has.
 fn mode_count(profile: &ProfileFile) -> usize {
     profile
@@ -1859,11 +1866,6 @@ fn mode_name(name: &str) -> Result<String, ProfileError> {
     Ok(name.to_owned())
 }
 
-/// A grid row with nothing in it.
-fn is_blank(row: &[String]) -> bool {
-    row.iter().all(|cell| cell.trim().is_empty())
-}
-
 /// Puts a new mode (`rows`, starting with its `Profile Name` row) **after the last mode**: before the sheet that follows
 /// it (a `Preferences` one, for instance), or at the end of the file if none does, with one blank line before and, when
 /// another sheet follows, another after. Returns the new mode's number.
@@ -1875,7 +1877,7 @@ fn place_new_mode(copy: &mut ProfileFile, rows: &[Vec<String>]) -> Option<u32> {
     let next = sheets.get(last + 1).map(|s| s.start_row);
     if next.is_none() {
         // At the end of the file: the blank lines it already ends with would pile up on the one that goes before the mode.
-        while copy.grid.last().is_some_and(|row| is_blank(row)) {
+        while copy.grid.last().is_some_and(|row| has_no_text(row)) {
             if !copy.delete_row(copy.grid.len()) {
                 return None;
             }

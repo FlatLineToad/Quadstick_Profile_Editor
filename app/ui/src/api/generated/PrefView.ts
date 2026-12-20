@@ -58,7 +58,8 @@ problems: Array<PrefProblem>,
  */
 problem_is_row_level: boolean, 
 /**
- * The modes that change this preference while they are active, with the value they give it: those with a valid
- * row of it ([`ModeView::settings`]), the last one of each mode. Empty if no mode changes it.
+ * The modes that change this preference while they are active, with the value they give it: those the controller runs
+ * ([`ModeState::Runs`]) with a valid row of it ([`ModeView::settings`]), the last one of each mode. Empty if no mode
+ * changes it.
  */
 modes: Array<ModeValue>, };

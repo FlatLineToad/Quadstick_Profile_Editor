@@ -98,6 +98,7 @@ function createApi(): Api {
     openStandaloneProfile: (file) => call('openStandaloneProfile', file),
     newStandaloneProfile: (details) => call('newStandaloneProfile', details),
     setProfileDetails: (file, details) => call('setProfileDetails', file, details),
+    deleteProfile: (file, discardChanges) => call('deleteProfile', file, discardChanges),
 
     assign: (revision, mode, input, output, action) => call('assign', revision, mode, input, output, action),
     undo: () => call('undo'),

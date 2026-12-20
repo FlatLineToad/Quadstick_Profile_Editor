@@ -243,6 +243,53 @@ fn remove_mode_setting_removes_every_row_of_that_name() {
 }
 
 #[test]
+fn removing_a_mode_setting_that_breaks_the_chain_is_refused() {
+    // The mode's soft puff threshold (50) holds because its hard one (60) is there: without it, the profile's (the factory
+    // 40) would be below the soft one.
+    let mut e = Editing::new(
+        &with_row("puff_threshold_soft,,50\npuff_threshold,,60"),
+        None,
+    )
+    .unwrap();
+    let before = e.profile_csv();
+    let err = e.remove_mode_setting(1, "puff_threshold").unwrap_err();
+    match err {
+        ProfileError::ModeOrder {
+            mode: 1,
+            reason: OrderReason::Chain { problem },
+        } => assert_eq!(
+            problem,
+            PrefProblem::NotBelow {
+                lower: PrefValue {
+                    name: PrefName::PuffThresholdSoft,
+                    value: 50,
+                    origin: PrefOrigin::Game,
+                },
+                upper: PrefValue {
+                    name: PrefName::SipPuffThreshold,
+                    value: 40,
+                    origin: PrefOrigin::Factory,
+                },
+                gap: 2,
+            }
+        ),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(e.profile_csv(), before);
+    assert!(!e.is_dirty());
+    // The other way round, both can go.
+    e.remove_mode_setting(1, "puff_threshold_soft").unwrap();
+    e.remove_mode_setting(1, "puff_threshold").unwrap();
+    let v = view(&e);
+    let left: Vec<&str> = v.modes[0]
+        .settings
+        .iter()
+        .map(|s| s.name.as_str())
+        .collect();
+    assert_eq!(left, ["mouse_speed"]);
+}
+
+#[test]
 fn a_mode_threshold_that_breaks_the_chain_is_refused() {
     let mut e = Editing::new(WITH_SETTING, None).unwrap();
     let before = e.profile_csv();
@@ -431,5 +478,30 @@ fn prefs_say_which_modes_change_them() {
             mode: 1,
             value: 200
         }]
+    );
+}
+
+#[test]
+fn a_mode_the_controller_does_not_run_changes_no_preference() {
+    // Mode 2 is for Bluetooth: the controller never applies its settings. The mode still shows them.
+    let text = format!(
+        "{WITH_SETTING}\nProfile Name,,Phone\n\nXBox Outputs,Function,bluetooth\nB,normal,lip\nmouse_speed,,300\n\n\
+Profile Name,,Last\n\nXBox Outputs,Function,usb\nB,normal,lip\nmouse_speed,,400\n"
+    );
+    let v = view(&Editing::new(&text, None).unwrap());
+    assert_eq!(v.modes.len(), 3);
+    assert_eq!(v.modes[1].settings[0].value, "300");
+    assert_eq!(
+        pref(&v, "mouse_speed").modes,
+        [
+            ModeValue {
+                mode: 1,
+                value: 200
+            },
+            ModeValue {
+                mode: 3,
+                value: 400
+            }
+        ]
     );
 }

@@ -25,7 +25,7 @@ import { OptionsControl } from '@/components/OptionsControl'
 import { PrefControl } from '@/components/PrefControl'
 import { Button } from '@/components/ui/button'
 import { composeNotice, useAppState, type NoticeText } from '@/state'
-import { groupPrefs, prefHelp, prefLabel, controllerWithoutValues, prefProblemsText, type PrefControl as Control, type RowlessProblem } from '@/logic/prefs'
+import { groupPrefs, prefHelp, prefLabel, controllerWithoutValues, prefProblemsText, prefValueText, type PrefControl as Control, type RowlessProblem } from '@/logic/prefs'
 import { capitalize } from '@/logic/text'
 import { useFormatters, useTexts } from '@/i18n/state'
 
@@ -124,8 +124,6 @@ function SensitivityRow({ control, scope, label, fullName, help, onChange }: Row
   const noPart = t.sensitivity.block.missingPart[control.name]
   const remove = control.reset
   const unit = t.sensitivity.units[control.unit] ?? ''
-  /** A value as the row shows it: its option, or the number with its unit. */
-  const valueText = (v: number) => (options ? (options[v - control.min] ?? String(v)) : `${v}${unit}`)
 
   // The preference's own «Restablecer» uses the row's name; that of a common one, its own (it affects sip and puff).
   const toWhom = remove && (remove.name === control.name ? fullName : prefLabel(t, remove.name))
@@ -198,7 +196,7 @@ function SensitivityRow({ control, scope, label, fullName, help, onChange }: Row
           its tab). One line per mode, read with the control too. */}
       {control.modes.map((m) => (
         <p key={m.mode} id={modeId(m.mode)} className="help">
-          {tb.inMode(m.mode, valueText(m.value))}
+          {tb.inMode(m.mode, prefValueText(t, control.name, control.min, control.unit, m.value))}
         </p>
       ))}
       {problem && (
@@ -348,6 +346,11 @@ export function SensitivityBlock({ view }: { view: ProfileView }) {
         )
       })
 
+  // The rows of this block that a mode changes: each of them says in which mode and to what, so «salvo…» has to have one.
+  const changedInAMode = [...g.sip, ...g.puff, ...g.other.filter((c) => LIGHTS_AND_SOUND.includes(c.name) || LIP.includes(c.name))].some(
+    (c) => c.modes.length > 0,
+  )
+
   return (
     <section aria-labelledby={titleId} className={card}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -357,7 +360,7 @@ export function SensitivityBlock({ view }: { view: ProfileView }) {
       </div>
       {view.modes.length > 1 && (
         <p className="mt-1 text-xs font-medium">
-          {view.prefs.some((p) => p.modes.length > 0) ? t.sensitivity.exceptInModes : t.sensitivity.sameInAllModes}
+          {changedInAMode ? t.sensitivity.exceptInModes : t.sensitivity.sameInAllModes}
         </p>
       )}
       {/* Only on the controller's: in the editor the block carries no text under its title (the owner, 2026-12-11). */}

@@ -99,6 +99,12 @@ export interface Api {
    * profile, so it is allowed with unsaved changes. A platform cannot be taken away (`platform_removed`).
    */
   setProfileDetails(file: string, details: ProfileDetails): Promise<void>
+  /**
+   * Deletes a profile of the folder (`file`): its CSV, its details and its own cover. Gives the path of the copy left in the
+   * backups folder, or `null` if the CSV was already gone. What the controller holds stays. The open profile is closed;
+   * with unsaved changes, only with `discardChanges` (`pending_changes` otherwise, and nothing is deleted).
+   */
+  deleteProfile(file: string, discardChanges: boolean): Promise<string | null>
 
   // --------------------------------------------------------------------- edit
   /**
@@ -146,7 +152,10 @@ export interface Api {
   removeRow(revision: number, mode: number, row: number, input: string): Promise<ProfileView>
   /** Adds one more output to the gesture: a new row after its last one, with the `normal` function. */
   addOutput(revision: number, mode: number, input: string, output: string, action?: string | null): Promise<ProfileView>
-  /** Moves that row to the gesture `to`, which keeps the rows it already had. */
+  /**
+   * Moves that row to the gesture `to`, which keeps the rows it already had. Refused with the cause `grid`
+   * (`already_there`) if one of them sends the same output.
+   */
   moveRow(revision: number, mode: number, row: number, input: string, to: string): Promise<ProfileView>
   /**
    * Sets a preference that the mode changes while it is active (`mouse_speed`, a threshold…). Refused with the cause
@@ -386,6 +395,7 @@ export const COMMANDS = {
   openStandaloneProfile: { command: 'open_standalone_profile', args: ['file'] },
   newStandaloneProfile: { command: 'new_standalone_profile', args: ['details'] },
   setProfileDetails: { command: 'set_profile_details', args: ['file', 'details'] },
+  deleteProfile: { command: 'delete_profile', args: ['file', 'discardChanges'] },
   assign: { command: 'assign', args: ['revision', 'mode', 'input', 'output', 'action'] },
   undo: { command: 'undo', args: [] },
   redo: { command: 'redo', args: [] },

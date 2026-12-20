@@ -536,6 +536,20 @@ pub async fn set_profile_details(
         .await
 }
 
+/// Deletes the profile `file` of the folder: its CSV, its entry in the index and its own cover. A copy is left in the backups
+/// folder, and its path is the answer (`None` if the CSV was already gone). What the controller holds is not touched.
+/// If it is the open profile it is closed; with unsaved changes, only with `discard_changes` (`pending_changes` otherwise).
+#[tauri::command]
+pub async fn delete_profile(
+    state: State<'_, AppState>,
+    file: String,
+    discard_changes: bool,
+) -> Result<Option<String>, CoreError> {
+    state
+        .with_lock(move |n| n.delete_profile(&file, discard_changes))
+        .await
+}
+
 /// The cover of the profile `file` as a `data:` URL: its own one, otherwise its game's on Steam. `None` if it has
 /// neither (or there is no such profile).
 #[tauri::command]
@@ -1295,6 +1309,7 @@ pub fn handler<R: Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + 
         open_standalone_profile,
         new_standalone_profile,
         set_profile_details,
+        delete_profile,
         profile_cover,
         last_platform,
         cover_preview,
@@ -2290,6 +2305,24 @@ mod tests {
         assert_eq!(
             i.ok("standalone_profiles", json!({})),
             json!([{"file": "Mario.csv", "name": "Mario Kart", "platform": "xbox", "own_cover": false}])
+        );
+        // Deleting the open profile closes it and answers with its copy's path; one that is not there is the disk's error.
+        let copy = i.ok(
+            "delete_profile",
+            json!({"file": "Mario.csv", "discardChanges": false}),
+        );
+        assert!(
+            copy.as_str().is_some_and(|c| c.contains("Mario.deleted.")),
+            "{copy}"
+        );
+        assert_eq!(i.ok("open_profile", json!({})), Value::Null);
+        assert_eq!(i.ok("standalone_profiles", json!({})), json!([]));
+        is_error_with_kind(
+            &i.err(
+                "delete_profile",
+                json!({"file": "Mario.csv", "discardChanges": true}),
+            ),
+            "io",
         );
         // Without its details a profile cannot be created, and a platform that does not exist does not reach the core.
         assert!(
@@ -3504,6 +3537,57 @@ mod tests {
                 .unwrap()
                 .iter()
                 .any(|w| w["word"] == "right_trigger" && w["runs"] == true)
+        );
+    }
+
+    #[test]
+    fn ipc_the_row_edits_the_core_refuses_say_why() {
+        let i = Ipc::new();
+        i.ok(
+            "new_standalone_profile",
+            json!({"details": pc_json("Refused")}),
+        );
+        // The same output on two gestures: the row of one cannot go to the other.
+        for input in ["mp_left_sip", "mp_right_puff"] {
+            i.ok(
+                "add_output",
+                json!({"mode": 1, "input": input, "output": "dpad_N", "action": null}),
+            );
+        }
+        let v = i.ok("view", json!({}));
+        let row_of = |input: &str| {
+            v["modes"][0]["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| r["inputs"] == json!([input]) && r["output"] == "dpad_N")
+                .unwrap_or_else(|| panic!("no row of {input}: {v}"))["row"]
+                .as_u64()
+                .unwrap()
+        };
+        let (from, twin) = (row_of("mp_left_sip"), row_of("mp_right_puff"));
+        let e = i.err(
+            "move_row",
+            json!({"mode": 1, "row": from, "input": "mp_left_sip", "to": "mp_right_puff"}),
+        );
+        assert_eq!(
+            e["cause"],
+            json!({"kind": "grid", "reason": {"code": "already_there", "row": twin}}),
+            "{e}"
+        );
+        // A row left without its output in the sheet has nothing to put a note on.
+        i.ok(
+            "edit_sheet",
+            json!({"op": {"type": "set_cell", "row": from, "col": 0, "value": ""}}),
+        );
+        let e = i.err(
+            "set_note_at",
+            json!({"mode": 1, "row": from, "input": "mp_left_sip", "note": "lost"}),
+        );
+        assert_eq!(
+            e["cause"],
+            json!({"kind": "note", "reason": {"code": "no_row"}}),
+            "{e}"
         );
     }
 

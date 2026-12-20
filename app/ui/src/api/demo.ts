@@ -11,7 +11,7 @@
 import { language } from '@/i18n/languages'
 import { validCell } from '../logic/behaviors'
 import { bestMatch } from '../logic/titles'
-import { prefLabel, prefsConflictsText } from '../logic/prefs'
+import { prefLabel, prefsConflictsText, PUFF, SIP } from '../logic/prefs'
 import type { Api, EventPayload, Unsubscribe, ControllerMode, EventName } from './api'
 import {
   coverRefusal,
@@ -65,6 +65,7 @@ import type { StandaloneProfileView } from './generated/StandaloneProfileView'
 import type { PrefView } from './generated/PrefView'
 import type { PrefProblem } from './generated/PrefProblem'
 import type { PrefValue } from './generated/PrefValue'
+import type { PrefName } from './generated/PrefName'
 import type { Problem } from './generated/Problem'
 import type { SaveOutcome } from './generated/SaveOutcome'
 import type { GestureDirection } from './generated/GestureDirection'
@@ -147,6 +148,8 @@ function nameForSlot(file: string): boolean {
 
 // The core's reasons and errors (app/crates/profiles and app/crates/core).
 const GAP = 2
+/** The least a soft threshold can be (the core's `MIN_SOFT_THRESHOLD`). */
+const MIN_SOFT_THRESHOLD = 2
 
 const PS_TO_XBOX: Record<string, string> = {
   left_1: 'left_bumper',
@@ -208,6 +211,8 @@ const IMPORTED_SENSITIVITY: Record<string, number> = { sip_puff_threshold_soft: 
 
 /** The mock-up's profiles folder: the default one, and the one its folder dialog proposes. */
 const DEFAULT_FOLDER = 'C:\\Users\\demo\\Documents\\configurator\\Profiles'
+/** The app's backups folder, as the core names it when it deletes a profile. */
+const DEMO_BACKUPS = 'C:\\Users\\demo\\AppData\\Roaming\\configurator\\backups'
 const SUGGESTED_FOLDER = 'C:\\Users\\demo\\Documents\\Claude\\Quad\\Profiles'
 
 /** Why a folder is not valid (the shape rules of `core::folder::check_shape`), or `null` if it is. */
@@ -528,7 +533,14 @@ function sheetsOf(profile: DemoProfile, file: string): SheetView[] {
   })
 }
 
-/** The words each column of the sheet offers while typing: those of the rows of the mock-up, all of them ones the controller runs. */
+/** The controller runs `word` in column `col` (the core's `runs_in`): an output or a preference in A, a function in B, an input in C to J. */
+function runsInColumn(col: number, word: string): boolean {
+  if (col === 0) return runsOutput(word) || modeSettingName(word) !== null || PREFS.some((p) => p.name === word)
+  if (col === 1) return validCell(word)
+  return col <= 9 && runsInput(word)
+}
+
+/** The words each column of the sheet offers while typing: those of the rows of the mock-up, first the ones the controller runs. */
 function vocabularyOf(profile: DemoProfile | null): SheetVocabulary {
   const columns: Set<string>[] = SHEET_TITLES.map(() => new Set<string>())
   for (const f of (profile?.modes ?? []).flatMap((mode) => mode.rows)) {
@@ -537,7 +549,12 @@ function vocabularyOf(profile: DemoProfile | null): SheetVocabulary {
     if (!isSettingRow(f)) for (const input of inputsOf(f)) columns[2].add(input)
     if (f.action) columns[11].add(f.action)
   }
-  return { by_column: columns.map((words) => [...words].map((word) => ({ word, runs: true }))) }
+  return {
+    by_column: columns.map((words, col) => {
+      const list = [...words].map((word) => ({ word, runs: runsInColumn(col, word) }))
+      return [...list.filter((w) => w.runs), ...list.filter((w) => !w.runs)]
+    }),
+  }
 }
 
 /** Where a mode change takes the controller in the cycle, by its output: the next mode or the previous one. */
@@ -685,6 +702,34 @@ function checkOrder(before: number[], after: number[]) {
       }
     }
   })
+}
+
+/** Two problems with the same values are the same one, whatever each value comes from (the core's `by_values`). */
+const sameProblemKey = (p: PrefProblem) => JSON.stringify(p, (key, value: unknown) => (key === 'origin' ? undefined : value))
+
+/**
+ * What does not hold in the D-pad rings and in the thresholds that run for sip and for puff (a 0 of their own is the shared
+ * one) with the values `values` (the core's `problems`, `crates/profiles/src/mode_settings.rs`).
+ */
+function orderProblems(values: readonly PrefValue[]): PrefProblem[] {
+  const of = (name: string) => values.find((v) => v.name === name)!
+  const found: PrefProblem[] = []
+  const record = (p: PrefProblem) => {
+    if (!found.some((f) => sameProblemKey(f) === sameProblemKey(p))) found.push(p)
+  }
+  const below = (lower: PrefValue, upper: PrefValue) => {
+    if (lower.value + GAP > upper.value) record({ code: 'not_below', lower, upper, gap: GAP })
+  }
+  below(of('joystick_D_Pad_inner'), of('joystick_D_Pad_outer'))
+  const shared = ['sip_puff_threshold_soft', 'sip_puff_threshold', 'sip_puff_maximum']
+  for (const own of [SIP, PUFF]) {
+    const [soft, hard, maximum] = own.map((name, k) => (of(name).value === 0 ? of(shared[k]) : of(name)))
+    if (soft.value < MIN_SOFT_THRESHOLD) record({ code: 'soft_below_minimum', pref: soft, minimum: MIN_SOFT_THRESHOLD })
+    below(soft, hard)
+    below(hard, maximum)
+    if (maximum.value > 100) record({ code: 'over_100', pref: maximum })
+  }
+  return found
 }
 
 interface OpenProfile {
@@ -1305,14 +1350,13 @@ class Demo implements Api, DemoControl {
   private prefView(a: OpenProfile, p: (typeof PREFS)[number], i: number): PrefView {
     const fromController = this.hasControllerRow(a, p.name)
     const own = a.sensitivity[p.name]
-    const origin: PrefOrigin = own !== undefined ? 'game' : fromController ? 'controller' : 'factory'
     return {
       name: p.name,
       min: p.min,
       max: p.max,
       unit: p.unit,
       value: own ?? a.prefs[i],
-      origin,
+      origin: this.originOf(a, p.name),
       controller_value: fromController ? a.prefs[i] : p.value,
       controller_factory_value: !fromController,
       default_value: p.value,
@@ -1320,6 +1364,11 @@ class Demo implements Api, DemoControl {
       problem_is_row_level: a.badRows[p.name] !== undefined,
       modes: this.modeValuesOf(a, p.name),
     }
+  }
+
+  /** Where the value of a preference comes from in this profile. */
+  private originOf(a: OpenProfile, name: string): PrefOrigin {
+    return a.sensitivity[name] !== undefined ? 'game' : this.hasControllerRow(a, name) ? 'controller' : 'factory'
   }
 
   /** `prefs.csv` carries this preference: the controller stores one (or it has been edited) and its row has not been removed. */
@@ -1521,6 +1570,25 @@ class Demo implements Api, DemoControl {
     })
   }
 
+  deleteProfile(file: string, discardChanges: boolean) {
+    return this.reply((): string => {
+      const real = this.profileInFolder(file)
+      const isOpen = this.opened?.file.toLowerCase() === real.toLowerCase()
+      if (isOpen && !discardChanges) this.noChanges()
+      this.disk.delete(real)
+      this.entries.delete(real.toLowerCase())
+      this.standalone.delete(real)
+      const game = this.gameOf(real)
+      if (game) game.profile = null
+      // What was being tried goes with the working copy: the controller goes back to what is saved. Its slots stay.
+      if (isOpen) this.opened = null
+      const copy = `${real.replace(/\.csv$/i, '')}.deleted.20261220T120000Z.csv`
+      this.record('info', `deleted profile ${real}; there is a copy in the backups folder: ${copy}`)
+      if (this.withController()) this.controller = this.stateOf('connected')
+      return `${DEMO_BACKUPS}\\${copy}`
+    })
+  }
+
   // ----------------------------------------------------------------------- edit
 
   /** The mode of the open profile with that number, or the core's `not_found` error. */
@@ -1637,7 +1705,8 @@ class Demo implements Api, DemoControl {
     const md = this.modeOf(a, mode)
     if (!assignableInput(input)) failure('profile', `"${input}" is not an input of this controller`, { kind: 'invalid_input', input })
     const starts = modeStarts(a.working.modes)
-    const last = starts[starts.length - 1] + a.working.modes[a.working.modes.length - 1].rows.length
+    // The blank line that ends the last mode is not a row of the file.
+    const last = starts[starts.length - 1] + a.working.modes[a.working.modes.length - 1].rows.length - 1
     if (!Number.isInteger(row) || row < 1 || row > last) this.gridFailure({ code: 'no_such_row', row })
     const f = md.rows[row - starts[mode - 1]]
     if (!f || !isGestureRow(f) || f.input !== input) this.gridFailure({ code: 'row_moved', row })
@@ -1718,6 +1787,9 @@ class Demo implements Api, DemoControl {
       const a = this.openedOrFail()
       const f = this.rowOf(a, mode, row, input)
       if (!assignableInput(to)) failure('profile', `"${to}" is not an input of this controller`, { kind: 'invalid_input', input: to })
+      // Like the core: a gesture that already has that output would send it twice.
+      const twin = to === input ? -1 : this.modeOf(a, mode).rows.findIndex((g) => isGestureRow(g) && g.input === to && g.output === f.output)
+      if (twin >= 0) this.gridFailure({ code: 'already_there', row: modeStarts(a.working.modes)[mode - 1] + twin })
       f.input = to
       return this.viewOf(a)
     })
@@ -1725,20 +1797,23 @@ class Demo implements Api, DemoControl {
 
   // ------------------------------------------------------------ mode settings
 
-  /** The modes that set the preference `name` with a valid value (the last row of each), as `PrefView::modes` lists them. */
+  /** The modes the controller runs that set the preference `name` with a valid value (the last row of each), as `PrefView::modes` lists them. */
   private modeValuesOf(a: OpenProfile, name: string): ModeValue[] {
     return a.working.modes.flatMap((md, i): ModeValue[] => {
+      if (modeStateOf(md).code !== 'runs') return []
       const rows = md.rows.filter((f) => isSettingRow(f) && modeSettingName(f.output!) === name)
       const f = rows[rows.length - 1]
       return f && modeSettingValueOk(modeSetting(name)!, inputsOf(f)) ? [{ mode: i + 1, value: Number(inputsOf(f)[0]) }] : []
     })
   }
 
-  /** The profile's effective values, in `PREFS` order, with the valid settings of mode `mode` laid over them (what the controller runs in it). */
-  private valuesIn(a: OpenProfile, mode: DemoMode, edit?: { name: string; value: number | null }): number[] {
-    const values = PREFS.map((p, i) => a.sensitivity[p.name] ?? a.prefs[i])
+  /**
+   * The profile's effective values, in `PREFS` order, with the valid settings of `mode` laid over them (what the controller runs
+   * in it), and with `edit` made in it; without `mode`, the profile's alone.
+   */
+  private valuesIn(a: OpenProfile, mode: DemoMode | null, edit?: { name: string; value: number | null }): PrefValue[] {
     const settings = new Map<string, number>()
-    for (const f of mode.rows.filter(isSettingRow)) {
+    for (const f of mode?.rows.filter(isSettingRow) ?? []) {
       const name = modeSettingName(f.output!)!
       if (modeSettingValueOk(modeSetting(name)!, inputsOf(f))) settings.set(name, Number(inputsOf(f)[0]))
     }
@@ -1746,18 +1821,27 @@ class Demo implements Api, DemoControl {
       if (edit.value === null) settings.delete(edit.name)
       else settings.set(edit.name, edit.value)
     }
-    return values.map((v, i) => settings.get(PREFS[i].name) ?? v)
+    return PREFS.map((p, i): PrefValue => {
+      const name = p.name as PrefName
+      const set = settings.get(p.name)
+      return set !== undefined ? { name, value: set, origin: 'game' } : { name, value: a.sensitivity[p.name] ?? a.prefs[i], origin: this.originOf(a, p.name) }
+    })
   }
 
-  /** Fails with `mode_order` if the thresholds of the mode, with that edit, are left unusable (where they were not before). */
+  /**
+   * Fails with `mode_order` if that edit leaves the thresholds or the D-pad rings of the mode, on top of the profile's, with a
+   * problem that neither the profile alone nor the mode had before (the core's `check_modes`): the first one, as data.
+   */
   private checkModeOrder(a: OpenProfile, mode: number, edit: { name: string; value: number | null }): void {
     const md = this.modeOf(a, mode)
-    try {
-      checkOrder(this.valuesIn(a, md), this.valuesIn(a, md, edit))
-    } catch (e) {
-      const error = e as CoreError
-      if (error.cause?.kind === 'order') failure('profile', error.text, { kind: 'mode_order', mode, reason: error.cause.reason })
-      throw e
+    const known = new Set([...orderProblems(this.valuesIn(a, null)), ...orderProblems(this.valuesIn(a, md))].map(sameProblemKey))
+    const problem = orderProblems(this.valuesIn(a, md, edit)).find((p) => !known.has(sameProblemKey(p)))
+    if (problem) {
+      failure('profile', `in mode ${mode}: the thresholds or the D-pad rings would not be in order`, {
+        kind: 'mode_order',
+        mode,
+        reason: { code: 'chain', problem },
+      })
     }
   }
 

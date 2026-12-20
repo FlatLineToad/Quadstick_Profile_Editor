@@ -5,6 +5,43 @@ update, download the new `qpe.exe` from the
 [latest release](https://github.com/FlatLineToad/Quadstick_Profile_Editor/releases/latest) and replace the old one: your
 profiles are in your Documents folder and are kept.
 
+## [0.2.2] - 2026-12-20
+
+There is no 0.2.1: the number was skipped.
+
+### Added
+
+- **Delete a profile** from its *Profile details* (the pencil next to its name). It asks first, says what is lost, and
+  keeps a copy of the file and its cover in the app's backups folder. What the controller has in its slots doesn't change.
+- An **Edit cell** button in the CSV sheet: editing no longer needs a double click or a key.
+- A triangle on the tab of a mode the controller can never get to, or can't leave.
+- In the CSV sheet, rows can be pasted whole from the row number, not only from column A.
+
+### Changed
+
+- **The mode buttons** (*Add mode*, *Rename*, *Duplicate*, *Remove*) are on their own line under the tabs, in the editor
+  and in the CSV sheet.
+- **The profiles folder is read again when you come back to the window:** files you copy, move or delete there show up
+  without restarting the app.
+- An error stays on screen until you close it: an information notice no longer takes its place.
+- An output can't be moved to a gesture that already has it, which would have sent it twice.
+- In *Only in this mode*, each control says which mode it belongs to, for screen readers.
+- The CSV sheet redraws only the rows that change.
+
+### Fixed
+
+- In the CSV sheet, what you are typing in a cell is no longer lost, or written in another row, when you change tabs, go
+  back to the visual view, or the row is moved or deleted by an undo. If it can't be written, a notice says what it was.
+- Choosing a suggestion in a cell while another edit was still being applied could leave the letters typed to find it
+  instead of the word chosen.
+- *Delete* and *Move up* no longer try to act on the row that holds the file name.
+- A note typed in the first rows of the settings sheet the app adds to a profile is no longer deleted with that sheet.
+
+### Not tested yet
+
+- This version hasn't been tried with a real controller or with an original QuadStick. If you try it, please tell us
+  how it went in an [issue](https://github.com/FlatLineToad/Quadstick_Profile_Editor/issues).
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

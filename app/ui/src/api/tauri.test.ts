@@ -72,6 +72,7 @@ describe('tauri.ts translates', () => {
       openStandaloneProfile: ['Perfil_1.csv'],
       newStandaloneProfile: [{ name: 'Perfil 1', platform: 'switch', cover: 'C:\\Pictures\\mario.png' }],
       setProfileDetails: ['Perfil_1.csv', { name: 'Mario Kart', platform: 'switch', cover: { kind: 'set', path: 'C:\\Pictures\\mario.png' } }],
+      deleteProfile: ['Perfil_1.csv', true],
       profileCover: ['Perfil_1.csv'],
       coverPreview: ['C:\\Pictures\\mario.png'],
       assign: [5, 1, 'mp_center_puff', 'A', 'jump'],

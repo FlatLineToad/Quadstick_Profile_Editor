@@ -41,8 +41,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
-use sheetfile::{Binding, ProfileFile, SheetType};
+use sheetfile::{Binding, ProfileFile, SheetType, is_blank_line};
 
+use crate::grid::{has_no_text, last_row};
 use crate::prefs::MIN_SOFT_THRESHOLD;
 use crate::{OrderReason, ProfileError, SettingReason, UnreadableReason};
 
@@ -2058,10 +2059,8 @@ pub(crate) fn last_row_of(profile: &ProfileFile, key: &str) -> Option<usize> {
 
 // ------------------------------------------------------------- writing to the Preferences sheet
 
-/// The row is a blank line of the kind that separates sheets.
-fn is_blank_row(row: &[String]) -> bool {
-    row.iter().all(|c| c.trim().is_empty())
-}
+/// The captions of the `Preferences` sheet the app creates, in the third of its rows.
+const CAPTIONS: [&str; 4] = ["Preference", "Value", "Units", "Description"];
 
 /// The rows (from 1) of the `Preferences` sheets whose key is `d`'s.
 fn rows_of(profile: &ProfileFile, d: &ParamDef) -> Vec<(usize, usize)> {
@@ -2083,16 +2082,14 @@ pub(crate) fn preferences_sheet(profile: &mut ProfileFile) -> Result<(usize, boo
     if let Some(i) = first_preferences_sheet(profile) {
         return Ok((i, false));
     }
-    let already_blank = profile.grid.last().is_some_and(|f| is_blank_row(f));
+    let already_blank = profile.grid.last().is_some_and(|f| is_blank_line(f));
     let created = if already_blank {
         profile.add_preferences_sheet()
     } else {
         profile.append_sheet_rows(&[
             vec!["Preferences".to_owned()],
             Vec::new(),
-            ["Preference", "Value", "Units", "Description"]
-                .map(str::to_owned)
-                .to_vec(),
+            CAPTIONS.map(str::to_owned).to_vec(),
         ])
     };
     created
@@ -2113,21 +2110,24 @@ pub(crate) fn first_preferences_sheet(profile: &ProfileFile) -> Option<usize> {
 
 /// The `Preferences` sheet the app writes to has rows and **all** are the app's: it is its own, and it
 /// can be removed when it is left without rows. A sheet that is empty from the start, or has some QuadStick row, is not;
-/// nor one with a row that has something in it but no key (a note typed in column K, say), which would go with the sheet
-/// ([`remove_sheet`] removes it up to the blank line that closes it).
+/// nor one with a row that has something in it but no key (a note typed in column K, say), or with something of its own in
+/// the three rows above them ([`has_the_apps_header`]): it would go with the sheet ([`remove_sheet`] removes it up to the
+/// blank line that closes it).
 pub(crate) fn app_only_sheet(profile: &ProfileFile) -> bool {
     first_preferences_sheet(profile).is_some_and(|i| {
         let sheet = &profile.document.sheets[i];
-        let until = profile
-            .document
-            .sheets
-            .get(i + 1)
-            .map_or(profile.grid.len(), |s| s.start_row - 1);
-        let blank_row = |r: usize| profile.grid.get(r - 1).is_some_and(|f| is_blank_row(f));
-        let only_keyed_rows = (sheet.start_row + 3..=until)
-            .take_while(|&r| !blank_row(r))
-            .all(|r| sheet.bindings.iter().any(|b| b.row == r));
+        let row = |r: usize| {
+            profile
+                .grid
+                .get(r - 1)
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+        };
+        let only_keyed_rows = (sheet.start_row + 3..=last_row(profile, i))
+            .take_while(|&r| !is_blank_line(row(r)))
+            .all(|r| has_no_text(row(r)) || sheet.bindings.iter().any(|b| b.row == r));
         !sheet.bindings.is_empty()
+            && has_the_apps_header(profile, sheet.start_row)
             && only_keyed_rows
             && sheet.bindings.iter().all(|b| {
                 find(&b.output).is_some() || crate::prefs::index_of_file_name(&b.output).is_some()
@@ -2135,15 +2135,30 @@ pub(crate) fn app_only_sheet(profile: &ProfileFile) -> bool {
     })
 }
 
+/// The first three rows of the `Preferences` sheet that starts at row `start` say nothing but what the app writes in them
+/// ([`preferences_sheet`]): the keyword, nothing, and the captions. A note typed there, or a file name, is someone else's.
+fn has_the_apps_header(profile: &ProfileFile, start: usize) -> bool {
+    let written: [&[&str]; 3] = [&["Preferences"], &[], &CAPTIONS];
+    written.iter().enumerate().all(|(i, texts)| {
+        let row = profile.grid.get(start - 1 + i);
+        row.is_none_or(|cells| {
+            cells.iter().enumerate().all(|(col, cell)| {
+                let cell = cell.trim();
+                cell.is_empty() || texts.get(col).is_some_and(|t| t.eq_ignore_ascii_case(cell))
+            })
+        })
+    })
+}
+
 /// The rows of the `Preferences` sheet the app writes to, from its keyword to the row before the next sheet (or the end of
 /// the file); `None` if the profile has none. To know whether an edit changed that sheet.
 pub(crate) fn preferences_rows(profile: &ProfileFile) -> Option<&[Vec<String>]> {
     first_preferences_sheet(profile).map(|i| {
-        let sheets = &profile.document.sheets;
-        let until = sheets
-            .get(i + 1)
-            .map_or(profile.grid.len(), |s| s.start_row - 1);
-        let from = sheets[i].start_row.saturating_sub(1).min(until);
+        let until = last_row(profile, i);
+        let from = profile.document.sheets[i]
+            .start_row
+            .saturating_sub(1)
+            .min(until);
         &profile.grid[from..until]
     })
 }
@@ -2191,28 +2206,31 @@ fn remove_rows(profile: &mut ProfileFile, d: &ParamDef, own: bool) -> bool {
 /// Removes the whole sheet `index`: from its title row to before the next sheet (with the blank
 /// line that separated it from the previous one, if it is the last in the file and nothing follows it).
 ///
-/// If rows that belong to no sheet (notes) follow the blank line that closes the sheet (the first blank row
-/// from the first data row, `start_row + 3`, as the firmware ends it), only up to that blank line is removed
-/// and those rows are kept.
+/// If rows that belong to no sheet (notes) follow the blank line that closes the sheet (the first one,
+/// [`is_blank_line`], from the first data row, `start_row + 3`, as the firmware ends it), only up to that blank line is
+/// removed and those rows are kept.
 pub(crate) fn remove_sheet(profile: &mut ProfileFile, index: usize) {
-    let sheets = &profile.document.sheets;
-    let first = sheets[index].start_row;
-    let until_next = sheets
-        .get(index + 1)
-        .map_or(profile.grid.len(), |s| s.start_row - 1);
+    let first = profile.document.sheets[index].start_row;
+    let until_next = last_row(profile, index);
     // Rows are numbered from 1: row `r` is `grid[r - 1]`. The title, the file name and the header rows
     // (`start_row` to `start_row + 2`) never close the sheet.
-    let blank_row = |r: usize| profile.grid.get(r - 1).is_some_and(|f| is_blank_row(f));
-    let closing_blank = (first + 3..=until_next).find(|&r| blank_row(r));
+    let row = |r: usize| {
+        profile
+            .grid
+            .get(r - 1)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    };
+    let closing_blank = (first + 3..=until_next).find(|&r| is_blank_line(row(r)));
     let last = match closing_blank {
-        Some(end) if (end + 1..=until_next).any(|r| !blank_row(r)) => end,
+        Some(end) if (end + 1..=until_next).any(|r| !has_no_text(row(r))) => end,
         _ => until_next,
     };
     let mut from = first;
-    if index + 1 == sheets.len()
+    if index + 1 == profile.document.sheets.len()
         && last == profile.grid.len()
         && from >= 2
-        && is_blank_row(&profile.grid[from - 2])
+        && is_blank_line(row(from - 1))
     {
         from -= 1;
     }

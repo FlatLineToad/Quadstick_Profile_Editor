@@ -7,7 +7,7 @@
 // the controller doesn't simply run (on its tab and above its sheet, as in the visual view), and, while the controller is
 // running this profile in the mode on screen, the rows whose output it is sending (green, with an icon).
 // In the mock-up it only shows: no cell opens and the buttons say why.
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Ban } from 'lucide-react'
 import type { GridOp } from '@/api/generated/GridOp'
 import type { ProfileView } from '@/api/generated/ProfileView'
@@ -15,15 +15,15 @@ import type { SheetView } from '@/api/generated/SheetView'
 import { ModeStateNotice } from '@/components/ModeHeader'
 import { useTexts } from '@/i18n/state'
 import { activeOutputs } from '@/logic/controller'
-import { findingText } from '@/logic/findings'
+import { findingText, modeFlaws } from '@/logic/findings'
 import { useGameController } from '@/components/useGameController'
 import { rowReasonText } from '@/logic/labels'
-import { modeOfSample, padOfSample, useTelemetrySelection } from '@/logic/telemetry'
+import { padOfSample, useTelemetrySelection } from '@/logic/telemetry'
 import type { Telemetry } from '@/api/generated/Telemetry'
 import { useAppState, useTelemetrySource } from '@/state'
 import { FIRST_COLUMN } from './grid-nav'
 import { emptySelection, pruneSelection, type RowSelection } from './selection'
-import { SheetGrid } from './SheetGrid'
+import { SheetGrid, type SheetGridHandle } from './SheetGrid'
 import { findingColumn, insertedRow, placeOf, sheetTabId, sheetWithRow, type Cursor, type RowIssue } from './sheet-model'
 import { SheetTabs } from './SheetTabs'
 import { SheetToolbar } from './SheetToolbar'
@@ -48,6 +48,8 @@ function placeOfSheet(chosen: Chosen, sheets: readonly SheetView[]): number {
 
 /** The outputs the controller is sending now, as one text (the grid repaints only when it changes, not 30 times a second). */
 const activeKey = (sample: Telemetry | null) => [...activeOutputs(padOfSample(sample))].sort().join(' ')
+/** What is looked at while no row can light up: always the same, so nothing the controller sends repaints the sheet. */
+const nothingActive = () => ''
 
 interface Props {
   view: ProfileView
@@ -80,6 +82,7 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
   const place = placeOfSheet(chosen, sheets)
   const sheet = sheets[place] as SheetView | undefined
   const order = useMemo(() => sheet?.rows.map((r) => r.row) ?? [], [sheet])
+  const flaws = useMemo(() => modeFlaws(view.findings), [view.findings])
   const [cursor, setCursor] = useState<Cursor>(() => ({ row: sheet?.rows[0]?.row ?? -1, c: 0, index: 0 }))
   // The selection belongs to the rows it was made on: a view with other sheets (from an undo, say) voids it, so a number
   // never names a row the person did not select. An edit from here sets the one that follows it on the new rows.
@@ -91,8 +94,11 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
   // The edits take turns in the store, which does not send one that names rows by their number while another that can
   // move them is on its way (`rowsMoving`): it says so in a notice. `sent` gets the rows it is made on.
   const rowsMoving = useAppState((s) => s.rowsMoving)
+  const rowsMoved = useAppState((s) => s.rowsMoved)
   const rowsMayMove = useAppState((s) => s.rowsMayMove)
+  const isOnScreen = useAppState((s) => s.isOnScreen)
   const inform = useAppState((s) => s.inform)
+  const grid = useRef<SheetGridHandle>(null)
   const run = (op: GridOp, sent?: (on: ProfileView | null) => void) => editSheet(op, undefined, sent)
 
   const showSheet = (index: number) => {
@@ -100,6 +106,12 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
     if (!s) return
     setChosen(chosenOf(s))
     setCursor({ row: s.rows[0]?.row ?? -1, c: 0, index: 0 })
+    setSelection(emptySelection)
+    if (s.mode !== null) onMode?.(s.mode)
+  }
+  /** The sheet a field still open went to with its row (the grid puts the active cell on it). */
+  const followSheet = (s: SheetView) => {
+    setChosen(chosenOf(s))
     setSelection(emptySelection)
     if (s.mode !== null) onMode?.(s.mode)
   }
@@ -162,12 +174,10 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
     return out
   }, [modeView, t])
 
-  // The rows whose output the controller is sending, while it runs this profile in this sheet's mode.
-  const source = useTelemetrySource()
-  const sampleMode = useTelemetrySelection(source, modeOfSample)
-  const active = useTelemetrySelection(source, activeKey)
-  const inController = view.on_controller.kind === 'trying' || view.on_controller.kind === 'saved'
-  const lit = inController && modeView !== undefined && sampleMode === modeView.n
+  // The rows whose output the controller is sending, while it runs this profile in this sheet's mode. Otherwise what it sends
+  // isn't looked at.
+  const lit = modeView !== undefined && controllerMode === modeView.n
+  const active = useTelemetrySelection(useTelemetrySource(), lit ? activeKey : nothingActive)
   const live = useMemo(() => {
     const out = new Set<number>()
     if (!lit || active === '') return out
@@ -200,6 +210,10 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
   const first = targets.length > 0 ? order.indexOf(targets[0]) : -1
   const last = targets.length > 0 ? order.indexOf(targets[targets.length - 1]) : -1
   const movable = targets.length > 0 && !fileNameIn(targets)
+  // The file name's row stays where it is, right after the keyword's: the core refuses a row put before it or moved over it.
+  const isFileName = (index: number) => sheet.rows[index]?.file_name_row === true
+  // The active cell, if it can be edited: not a row number, nor the file name.
+  const editable = r >= 0 && cursor.c !== FIRST_COLUMN && !(cursor.c === 0 && isFileName(r))
 
   /** After an edit from here: the active cell and the selection on the rows of the new view. */
   const after = (v: ProfileView | null, next: { cursor?: Cursor; rows?: number[] }) => {
@@ -238,6 +252,12 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
     after(v, { cursor: { row: added, c: Math.max(cursor.c, 0), index: rowsAfter.findIndex((r) => r.row === added) } })
   }
   const deleteRows = async (rows: number[]) => {
+    const fileName = sheet.rows.find((sr) => sr.file_name_row && rows.includes(sr.row))
+    if (fileName !== undefined) {
+      // Delete with the file name's row among the selected ones: not sent, and why.
+      inform((t) => t.errors.cause.grid.protected_cell(`A${fileName.row}`))
+      return
+    }
     const firstAt = order.indexOf([...rows].sort((a, b) => a - b)[0])
     const v = await run({ type: 'delete_rows', rows })
     after(v, { cursor: { row: -1, c: cursor.c, index: firstAt } })
@@ -260,6 +280,7 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
         onSelect={showSheet}
         onSelectMode={showMode}
         controllerMode={controllerMode}
+        flaws={flaws}
         panelId={PANEL_ID}
       />
       <div role="tabpanel" id={PANEL_ID} aria-labelledby={sheetTabId(sheet)} className="grid gap-2">
@@ -268,10 +289,12 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
         <SheetToolbar
           readOnly={readOnly}
           readOnlyNoteId={readOnlyNoteId}
-          canInsert={targets.length > 0}
+          canEdit={editable}
+          canInsert={targets.length > 0 && !isFileName(last + 1)}
           canDelete={movable}
-          canMoveUp={movable && first > 0}
-          canMoveDown={movable && last >= 0 && last < order.length - 1}
+          canMoveUp={movable && first > 0 && !isFileName(first - 1)}
+          canMoveDown={movable && last >= 0 && last < order.length - 1 && !isFileName(last + 1)}
+          onEdit={() => grid.current?.editActive()}
           onInsert={() => void insert()}
           onDelete={() => void deleteRows(targets)}
           onMoveUp={() => void moveUp()}
@@ -285,13 +308,20 @@ export function SheetPanel({ view, readOnly, mode = 1, controllerMode = null, on
           </p>
         )}
         <SheetGrid
+          handle={grid}
           sheet={sheet}
+          sheets={sheets}
+          rowsMoved={rowsMoved}
           label={tabLabel}
           vocabulary={vocabulary}
           readOnly={readOnly}
           rowsMoving={rowsMoving}
           rowsMayMove={rowsMayMove}
           onNotConfirmed={() => inform((t) => t.sheet.rowsMoving.confirmAgain)}
+          // What was typed is nowhere else: behind an error, it waits for it to be closed.
+          onLost={(why, cell, text) => inform((t) => t.sheet.rowsMoving[why](cell, text), true)}
+          stillOpen={() => isOnScreen(view)}
+          onSheet={followSheet}
           cursor={cursor}
           onCursor={setCursor}
           selection={selection}

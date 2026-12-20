@@ -894,6 +894,8 @@
     "x (copy)"
   ],
   "editor.modes.duplicate": "Duplicate",
+  "editor.modes.flaws.mode_no_exit": "Warning: no way out",
+  "editor.modes.flaws.mode_unreachable": "Warning: never reached",
   "editor.modes.lightsElsewhere": [
     "The controller is in mode ⟦0⟧: the map lights up on that tab.",
     "The controller is in mode 0: the map lights up on that tab.",
@@ -1117,6 +1119,15 @@
     "game 5 isn’t among the Steam games installed on this PC",
     "game 21 isn’t among the Steam games installed on this PC",
     "game x isn’t among the Steam games installed on this PC"
+  ],
+  "errors.cause.grid.already_there": [
+    "That gesture already triggers the same thing, in row ⟦0⟧, so nothing was changed.",
+    "That gesture already triggers the same thing, in row 0, so nothing was changed.",
+    "That gesture already triggers the same thing, in row 1, so nothing was changed.",
+    "That gesture already triggers the same thing, in row 2, so nothing was changed.",
+    "That gesture already triggers the same thing, in row 5, so nothing was changed.",
+    "That gesture already triggers the same thing, in row 21, so nothing was changed.",
+    "That gesture already triggers the same thing, in row x, so nothing was changed."
   ],
   "errors.cause.grid.no_such_column": [
     "Column ⟦0⟧ can’t be edited: the sheet goes from A to L. Nothing was changed.",
@@ -2513,6 +2524,15 @@
   ],
   "modeSettings.cancel": "Cancel",
   "modeSettings.confirmAdd": "Add",
+  "modeSettings.confirmAddAria": [
+    "Add to mode ⟦0⟧",
+    "Add to mode 0",
+    "Add to mode 1",
+    "Add to mode 2",
+    "Add to mode 5",
+    "Add to mode 21",
+    "Add to mode x"
+  ],
   "modeSettings.elsewhere": [
     "elsewhere in the profile: ⟦0⟧",
     "elsewhere in the profile: 0",
@@ -2523,17 +2543,35 @@
     "elsewhere in the profile: x"
   ],
   "modeSettings.help": "Settings that change while this mode is active. The other modes use the profile’s value.",
+  "modeSettings.inModeAria": [
+    "⟦0⟧ in mode ⟦1⟧",
+    "0 in mode 0",
+    "1 in mode 1",
+    "2 in mode x",
+    "5 in mode 2",
+    "21 in mode true",
+    "x in mode 2"
+  ],
   "modeSettings.remove": "Remove",
   "modeSettings.removeAria": [
-    "Remove “⟦0⟧” from this mode",
-    "Remove “0” from this mode",
-    "Remove “1” from this mode",
-    "Remove “2” from this mode",
-    "Remove “5” from this mode",
-    "Remove “21” from this mode",
-    "Remove “x” from this mode"
+    "Remove “⟦0⟧” from mode ⟦1⟧",
+    "Remove “0” from mode 0",
+    "Remove “1” from mode 1",
+    "Remove “2” from mode x",
+    "Remove “5” from mode 2",
+    "Remove “21” from mode true",
+    "Remove “x” from mode 2"
   ],
   "modeSettings.setting": "Setting",
+  "modeSettings.settingAria": [
+    "Setting for mode ⟦0⟧",
+    "Setting for mode 0",
+    "Setting for mode 1",
+    "Setting for mode 2",
+    "Setting for mode 5",
+    "Setting for mode 21",
+    "Setting for mode x"
+  ],
   "modeSettings.title": "Only in this mode",
   "modeSettings.written": [
     "The file says “⟦0⟧”.",
@@ -3241,6 +3279,37 @@
   "profileDetails.coverStatus.searchOnCreate": "No image: on creating it, the game’s cover is looked for on Steam.",
   "profileDetails.coverStatus.searching": "Looking for the game’s cover on Steam…",
   "profileDetails.create": "Create profile",
+  "profileDetails.delete": "Delete profile",
+  "profileDetails.deleteChanges": "The unsaved changes are lost.",
+  "profileDetails.deleteGame": "The game stays in the list, without a profile.",
+  "profileDetails.deleteSlot": [
+    "The controller keeps its copy, in slot ⟦0⟧.",
+    "The controller keeps its copy, in slot 0.",
+    "The controller keeps its copy, in slot 1.",
+    "The controller keeps its copy, in slot 2.",
+    "The controller keeps its copy, in slot 5.",
+    "The controller keeps its copy, in slot 21.",
+    "The controller keeps its copy, in slot x."
+  ],
+  "profileDetails.deleteText": "Its file leaves the profiles folder, and a copy is kept in the app’s backups folder.",
+  "profileDetails.deleteTitle": [
+    "Delete “⟦0⟧”?",
+    "Delete “0”?",
+    "Delete “1”?",
+    "Delete “2”?",
+    "Delete “5”?",
+    "Delete “21”?",
+    "Delete “x”?"
+  ],
+  "profileDetails.deleted": [
+    "“⟦0⟧” has been deleted. There is a copy in ⟦1⟧",
+    "“0” has been deleted. There is a copy in 0",
+    "“1” has been deleted. There is a copy in 1",
+    "“2” has been deleted. There is a copy in x",
+    "“5” has been deleted. There is a copy in 2",
+    "“21” has been deleted. There is a copy in true",
+    "“x” has been deleted. There is a copy in 2"
+  ],
   "profileDetails.editAria": [
     "Edit the details of “⟦0⟧”",
     "Edit the details of “0”",
@@ -3765,7 +3834,7 @@
     "Edit x2"
   ],
   "sheet.grid.fileName": "The app names the file: the profile’s name is changed in “Profile details”.",
-  "sheet.grid.help": "Arrow keys move between cells. To edit a cell: Enter or F2. Enter confirms and goes down; Tab confirms and goes right; Esc cancels. A row number selects its row (with Ctrl or Shift, several). Ctrl+C copies the selected rows or the cell; Ctrl+V pastes from the cell with the focus.",
+  "sheet.grid.help": "Arrow keys move between cells. To edit a cell: Enter, F2 or “Edit cell”. Enter confirms and goes down; Tab confirms and goes right; Esc cancels. A row number selects its row (with Ctrl or Shift, several). Ctrl+C copies the selected rows or the cell; Ctrl+V pastes from the cell with the focus.",
   "sheet.grid.label": [
     "Rows of ⟦0⟧",
     "Rows of 0",
@@ -3840,13 +3909,32 @@
   "sheet.readOnly": "In the mock-up the sheet can only be looked at.",
   "sheet.rowsMoving.confirmAgain": "The rows are still changing: confirm the cell again.",
   "sheet.rowsMoving.notDone": "Not done: the rows were still changing. Try again.",
+  "sheet.rowsMoving.notWritten": [
+    "“⟦1⟧” wasn’t written in ⟦0⟧: the rows were still changing.",
+    "“0” wasn’t written in 0: the rows were still changing.",
+    "“1” wasn’t written in 1: the rows were still changing.",
+    "“x” wasn’t written in 2: the rows were still changing.",
+    "“2” wasn’t written in 5: the rows were still changing.",
+    "“true” wasn’t written in 21: the rows were still changing.",
+    "“2” wasn’t written in x: the rows were still changing."
+  ],
+  "sheet.rowsMoving.rowGone": [
+    "The row of ⟦0⟧ is no longer there: “⟦1⟧” wasn’t written.",
+    "The row of 0 is no longer there: “0” wasn’t written.",
+    "The row of 1 is no longer there: “1” wasn’t written.",
+    "The row of 2 is no longer there: “x” wasn’t written.",
+    "The row of 5 is no longer there: “2” wasn’t written.",
+    "The row of 21 is no longer there: “true” wasn’t written.",
+    "The row of x is no longer there: “2” wasn’t written."
+  ],
   "sheet.surface.label": "How the profile is shown",
   "sheet.surface.sheet": "CSV sheet",
   "sheet.surface.visual": "Visual",
   "sheet.tabsLabel": "Sheets of the profile",
   "sheet.toolbar.deleteRows": "Delete rows",
+  "sheet.toolbar.editCell": "Edit cell",
   "sheet.toolbar.insertRow": "Insert row",
-  "sheet.toolbar.label": "Rows",
+  "sheet.toolbar.label": "Cell and rows",
   "sheet.toolbar.moveDown": "Move down",
   "sheet.toolbar.moveUp": "Move up",
   "shortInputs.digital_in_1": "Button 1 · IN",

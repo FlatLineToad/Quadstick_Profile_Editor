@@ -502,6 +502,7 @@ export const ca = {
         no_such_column: (column: string) => `La columna ${column} no es pot editar: el full va de la A a la L. No ha canviat res.`,
         protected_cell: (cell: string) =>
           `La cel·la ${cell} conté el nom de fitxer del perfil, que gestiona l’aplicació: no es pot canviar, ni esborrar o moure’n la fila. No ha canviat res.`,
+        already_there: (row: number) => `Aquest gest ja activa el mateix, a la fila ${row}, així que no ha canviat res.`,
         would_not_open:
           'Amb aquest canvi l’aplicació no podria tornar a obrir el perfil (per exemple, si no quedés cap mode). No ha canviat res.',
         stale:
@@ -871,6 +872,14 @@ export const ca = {
     save: 'Desar',
     cancel: 'Cancel·lar',
     editAria: (name: string) => `Editar les dades de «${name}»`,
+    delete: 'Esborrar el perfil',
+    deleteTitle: (name: string) => `Esborrar «${name}»?`,
+    deleteText: 'El seu fitxer surt de la carpeta de perfils, i en queda una còpia a la carpeta de còpies de seguretat de l’aplicació.',
+    deleteGame: 'El joc continua a la llista, sense perfil.',
+    deleteChanges: 'Es perden els canvis sense desar.',
+    deleteSlot: (slot: number) => `El comandament conserva la seva còpia, a la ranura ${slot}.`,
+    deleted: (name: string, copy: string | null) =>
+      copy === null ? `S’ha esborrat «${name}».` : `S’ha esborrat «${name}». N’hi ha una còpia a ${copy}`,
   },
 
   editor: {
@@ -926,6 +935,10 @@ export const ca = {
         `${rows} ${isOne(rows) ? 'fila d’aquest mode surt' : 'files d’aquest mode surten'} del perfil. «Descartar» ho recupera mentre no es desi.`,
       lightsElsewhere: (n: number) => `El comandament és al mode ${n}: les llums del mapa s’encenen en aquella pestanya.`,
       warning: 'Avís',
+      flaws: {
+        mode_unreachable: 'Avís: no s’hi arriba mai',
+        mode_no_exit: 'Avís: sense sortida',
+      },
     },
   },
 
@@ -1298,10 +1311,14 @@ export const ca = {
     rowsMoving: {
       notDone: 'No s’ha fet: les files encara estaven canviant. Torna-ho a provar.',
       confirmAgain: 'Les files encara estan canviant: torna a confirmar la cel·la.',
+      rowGone: (cell: string, text: string) =>
+        text === '' ? `La fila de ${cell} ja no hi és.` : `La fila de ${cell} ja no hi és: no s’ha escrit «${text}».`,
+      notWritten: (cell: string, text: string) =>
+        text === '' ? `No s’ha buidat ${cell}: les files encara estaven canviant.` : `No s’ha escrit «${text}» a ${cell}: les files encara estaven canviant.`,
     },
     grid: {
       label: (sheet: string) => `Files de ${sheet}`,
-      help: 'Les fletxes passen d’una cel·la a una altra. Per editar una cel·la: Retorn o F2. Retorn confirma i baixa; Tab confirma i passa a la dreta; Esc cancel·la. Un número de fila en selecciona la fila (amb Ctrl o Maj, diverses). Ctrl+C copia les files seleccionades o la cel·la; Ctrl+V enganxa des de la cel·la que té el focus.',
+      help: 'Les fletxes passen d’una cel·la a una altra. Per editar una cel·la: Retorn, F2 o «Editar la cel·la». Retorn confirma i baixa; Tab confirma i passa a la dreta; Esc cancel·la. Un número de fila en selecciona la fila (amb Ctrl o Maj, diverses). Ctrl+C copia les files seleccionades o la cel·la; Ctrl+V enganxa des de la cel·la que té el focus.',
       rowColumn: 'Fila',
       column: (letter: string) => `Columna ${letter}`,
       rowHeader: (row: number) => `Fila ${row}`,
@@ -1321,7 +1338,8 @@ export const ca = {
       action: 'Acció',
     },
     toolbar: {
-      label: 'Files',
+      label: 'Cel·la i files',
+      editCell: 'Editar la cel·la',
       insertRow: 'Inserir una fila',
       deleteRows: 'Esborrar files',
       moveUp: 'Pujar',
@@ -1341,11 +1359,14 @@ export const ca = {
     help: 'Ajustos que canvien quan aquest mode està actiu. Els altres modes fan servir el valor del perfil.',
     elsewhere: (value: string) => `a la resta del perfil: ${value}`,
     remove: 'Treure',
-    removeAria: (setting: string) => `Treure «${setting}» d’aquest mode`,
+    inModeAria: (setting: string, mode: number) => `${setting} al mode ${mode}`,
+    removeAria: (setting: string, mode: number) => `Treure «${setting}» del mode ${mode}`,
     add: 'Afegir un ajust',
     addAria: (mode: number) => `Afegir un ajust només per al mode ${mode}`,
     setting: 'Ajust',
     confirmAdd: 'Afegir',
+    settingAria: (mode: number) => `Ajust per al mode ${mode}`,
+    confirmAddAria: (mode: number) => `Afegir al mode ${mode}`,
     cancel: 'Cancel·lar',
     written: (text: string) => `Al fitxer hi diu «${text}».`,
     zeroUsesShared: 'Amb 0, el mode pren el valor comú a xuclada i bufada.',

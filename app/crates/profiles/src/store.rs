@@ -41,6 +41,9 @@ const TEMP_DELETE_WAIT: Duration = Duration::from_millis(250);
 /// How long a `.tmp` must have gone untouched to be taken as the remains of a write that did not finish. A normal
 /// write lasts milliseconds: another copy of the app writing right now is not trampled.
 const OLD_TEMP_AGE: Duration = Duration::from_secs(60);
+/// What goes between the name and the date in the backup of a deleted profile ([`ProfileStore::delete_profile`]):
+/// `<name>.deleted.<stamp>.csv`, and its own cover next to it with the same name.
+const DELETED_BACKUP_ORIGIN: &str = "deleted";
 
 /// A profile as it is (or was) in the folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -291,6 +294,61 @@ impl ProfileStore {
             remove_if_there(&self.root.join(cover_path(&file, kind)));
         }
         Ok(())
+    }
+
+    /// Deletes the profile `file` (ignoring case): its CSV, its entry in the index and its own cover. A copy of the CSV is
+    /// left first in the backups folder, `<name>.deleted.<stamp>.csv`, with one of its own cover next to it: if a copy cannot
+    /// be written, or the index, or the file cannot be removed (another program has it open), nothing is deleted.
+    ///
+    /// Gives the path of the CSV's copy, or `None` if the CSV was already gone: a game's profile deleted by hand, whose
+    /// entry is kept for [`ProfileStore::recreate_game_profile`]; then only the entry and the cover go. `InvalidName` if
+    /// `file` is not a valid profile name and `Io` with `NotFound` if there is neither a file nor an entry.
+    pub fn delete_profile(&mut self, file: &str) -> Result<Option<PathBuf>, ProfileError> {
+        let (file, position) = match self.profile_in_folder(file) {
+            Err(ProfileError::Io(e)) if e.kind() == io::ErrorKind::NotFound => {
+                match self.entries.iter().position(|x| same_name(&x.file, file)) {
+                    Some(i) => (self.entries[i].file.clone(), Some(i)),
+                    None => return Err(e.into()),
+                }
+            }
+            found => found?,
+        };
+        let path = self.root.join(&file);
+        let backup = if is_gone(&path) {
+            None
+        } else {
+            fs::create_dir_all(&self.backups)?;
+            let backup = self.backup_path_of(&file, Some(DELETED_BACKUP_ORIGIN));
+            retrying(LOCK_WAIT, || fs::copy(&path, &backup))?;
+            let cover = self.entry(&file).and_then(|e| e.cover.clone());
+            if let (Some(cover), Some(bytes)) = (cover, self.own_cover(&file))
+                && let Some(kind) = Path::new(&cover).extension()
+            {
+                write_atomic(&backup.with_extension(kind), &bytes)?;
+            }
+            Some(backup)
+        };
+        let previous = self.entries.clone();
+        if let Some(i) = position {
+            let mut entries = previous.clone();
+            entries.remove(i);
+            self.commit_entries(entries)?;
+        }
+        let removed = retrying(LOCK_WAIT, || match fs::remove_file(&path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+            other => other,
+        });
+        if let Err(e) = removed {
+            // The profile is still there: so is its entry.
+            if position.is_some() {
+                self.commit_entries(previous)?;
+            }
+            return Err(e.into());
+        }
+        for kind in [CoverKind::Jpeg, CoverKind::Png] {
+            remove_if_there(&self.root.join(cover_path(&file, kind)));
+        }
+        Ok(backup)
     }
 
     /// The bytes of the own cover of the profile `file` (ignoring case), or `None` if it has none, or if the copy is gone

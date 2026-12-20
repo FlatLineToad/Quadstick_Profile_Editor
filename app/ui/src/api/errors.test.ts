@@ -177,6 +177,7 @@ describe('the refused sheet edits and mode settings are explained', () => {
     { code: 'no_such_column', col: 12 },
     { code: 'protected_cell', row: 3, col: 0 },
     { code: 'would_not_open' },
+    { code: 'already_there', row: 5 },
   ]
   const modeOrder = {
     kind: 'profile',
@@ -203,6 +204,7 @@ describe('the refused sheet edits and mode settings are explained', () => {
       expect(texts[2]).toBe(catalog.errors.cause.grid.no_such_column('M'))
       expect(texts[3]).toBe(catalog.errors.cause.grid.protected_cell('A3'))
       expect(texts[4]).toBe(catalog.errors.cause.grid.would_not_open)
+      expect(texts[5]).toBe(catalog.errors.cause.grid.already_there(5))
     })
 
     it(`a mode whose thresholds would clash names the mode and the values (${language})`, () => {
